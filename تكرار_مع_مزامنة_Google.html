@@ -1,0 +1,1440 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>برنامجي — تكرار</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --primary: #147a70;
+      --primary-dark: #0f5c54;
+      --primary-soft: rgba(20, 122, 112, 0.14);
+      --primary-glow: rgba(20, 122, 112, 0.24);
+      --bg-grad: linear-gradient(160deg, #f8f6f2 0%, #eef5f3 55%, #f6efe9 100%);
+      --card: rgba(255, 255, 255, 0.94);
+      --text: #1e293b;
+      --muted: #64748b;
+      --pill: #f1f5f4;
+      --danger: #cf4b4b;
+      --danger-soft: #fdecec;
+      --warn: #c47d17;
+      --warn-soft: #fef3c7;
+      --border: rgba(148, 163, 184, 0.24);
+      --nav-bg: rgba(255, 255, 255, 0.95);
+    }
+    body.dark {
+      --bg-grad: linear-gradient(160deg, #0f172a 0%, #111f24 60%, #181a24 100%);
+      --card: rgba(24, 33, 45, 0.92);
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --pill: rgba(255, 255, 255, 0.08);
+      --danger-soft: rgba(207, 75, 75, 0.2);
+      --warn-soft: rgba(196, 125, 23, 0.22);
+      --border: rgba(148, 163, 184, 0.18);
+      --nav-bg: rgba(20, 28, 39, 0.95);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "IBM Plex Sans Arabic", system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
+      background: var(--bg-grad);
+      min-height: 100vh;
+      color: var(--text);
+      padding: 14px 14px 98px;
+      max-width: 760px;
+      margin-inline: auto;
+    }
+    h1, h2, h3 { margin: 0 0 10px; font-weight: 700; }
+    .card {
+      background: var(--card);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 16px;
+      margin-bottom: 12px;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.05);
+    }
+    .row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    select, button, input[type="text"] {
+      font-family: inherit;
+      font-size: 0.92rem;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      padding: 9px 13px;
+      background: var(--card);
+      color: var(--text);
+      transition: transform 0.15s ease, box-shadow 0.2s ease, background 0.2s ease;
+    }
+    input[type="text"]:focus, select:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px var(--primary-soft);
+    }
+    button, select { cursor: pointer; }
+    button.primary {
+      background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+      color: #fff;
+      border: none;
+      font-weight: 700;
+      width: 100%;
+      padding: 15px;
+      font-size: 1.05rem;
+      box-shadow: 0 8px 20px var(--primary-glow);
+    }
+    button.primary:disabled {
+      background: #94a3b8;
+      box-shadow: none;
+      cursor: not-allowed;
+    }
+    button.warn {
+      background: var(--warn-soft);
+      color: var(--warn);
+      border: 1px solid rgba(196, 125, 23, 0.25);
+      font-weight: 600;
+    }
+    button.secondary { background: var(--pill); color: var(--text); font-weight: 600; }
+
+    .timer-box {
+      background: linear-gradient(135deg, #163236 0%, #23494d 100%);
+      color: #f8fafc;
+      border-radius: 16px;
+      padding: 12px 15px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+      font-variant-numeric: tabular-nums;
+    }
+    .timer-val {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: #8ce9dc;
+      direction: ltr;
+      background: rgba(255, 255, 255, 0.09);
+      padding: 3px 10px;
+      border-radius: 10px;
+    }
+
+    .warn-banner {
+      display: none;
+      margin-top: 10px;
+      padding: 10px 13px;
+      border-radius: 14px;
+      font-size: 0.87rem;
+      font-weight: 600;
+      background: var(--warn-soft);
+      color: var(--warn);
+      border: 1px solid rgba(196, 125, 23, 0.26);
+    }
+    .warn-banner.danger {
+      background: var(--danger-soft);
+      color: var(--danger);
+      border-color: rgba(207, 75, 75, 0.26);
+    }
+    .warn-banner.show { display: block; }
+
+    .pillar {
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 13px 14px;
+      margin-bottom: 10px;
+      background: var(--pill);
+    }
+    .pillar.disabled { opacity: 0.45; pointer-events: none; }
+    .pillar.hidden-pillar { display: none; }
+    .pillar h3 {
+      font-size: 0.96rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+    .task {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 5px 4px;
+      font-size: 0.91rem;
+      cursor: pointer;
+      border-radius: 10px;
+    }
+    .task input { width: 18px; height: 18px; accent-color: var(--primary); }
+
+    .counter-circle-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+      padding: 26px 8px;
+    }
+    .counter-big-btn {
+      width: 204px;
+      height: 204px;
+      border-radius: 999px;
+      background: radial-gradient(circle at 30% 25%, var(--primary) 0%, var(--primary-dark) 100%);
+      color: #fff;
+      border: 8px solid var(--primary-soft);
+      font-size: 2.55rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      box-shadow: 0 16px 34px var(--primary-glow);
+    }
+    .counter-big-btn:active { transform: scale(0.96); }
+
+    .calendar { display: grid; grid-template-columns: repeat(6, 1fr); gap: 7px; margin-top: 10px; }
+    .day-cell {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 9px 4px;
+      text-align: center;
+      font-size: 0.84rem;
+      background: var(--card);
+      font-weight: 500;
+    }
+    .day-cell.current {
+      border: 2px solid var(--primary);
+      font-weight: 700;
+      box-shadow: 0 0 0 3px var(--primary-soft);
+    }
+    .day-cell.done { background: var(--primary-soft); color: var(--primary); }
+    .day-cell.excuse { background: var(--warn-soft); color: var(--warn); }
+    .day-cell.missed { background: var(--danger-soft); color: var(--danger); }
+
+    .badge {
+      font-size: 0.78rem;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
+    .badge.danger { background: var(--danger-soft); color: var(--danger); }
+    .muted { color: var(--muted); font-size: 0.83rem; }
+    .confirm-box {
+      display: none;
+      margin-top: 12px;
+      padding: 13px;
+      border-radius: 16px;
+      background: var(--primary-soft);
+      border: 1px solid var(--border);
+    }
+    .confirm-box.show { display: block; }
+    .locked-banner {
+      display: none;
+      margin-bottom: 12px;
+      padding: 12px;
+      border-radius: 14px;
+      background: var(--primary-soft);
+      color: var(--primary);
+      font-weight: 700;
+      text-align: center;
+    }
+    .locked-banner.show { display: block; }
+
+    .archive-card {
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 16px;
+      margin-bottom: 12px;
+      background: var(--card);
+      box-shadow: 0 6px 18px rgba(15, 23, 42, 0.04);
+    }
+    .archive-card.excuse-card {
+      background: var(--warn-soft);
+      border-color: rgba(196, 125, 23, 0.35);
+    }
+    .archive-card.missed-card {
+      background: var(--danger-soft);
+      border-color: rgba(207, 75, 75, 0.35);
+    }
+    .archive-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      gap: 8px;
+    }
+    .archive-time {
+      font-size: 0.86rem;
+      font-weight: 600;
+      color: var(--muted);
+      direction: ltr;
+    }
+    .archive-icon-box {
+      width: 42px;
+      height: 42px;
+      border-radius: 14px;
+      background: var(--primary-soft);
+      color: var(--primary);
+      display: grid;
+      place-items: center;
+      font-size: 1.2rem;
+    }
+    .archive-grid {
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+      margin-bottom: 12px;
+    }
+    .archive-grid-row {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      border-bottom: 1px solid var(--border);
+    }
+    .archive-grid-row.cols-3 {
+      grid-template-columns: repeat(3, 1fr);
+      border-bottom: none;
+    }
+    .archive-cell {
+      padding: 10px 12px;
+      border-left: 1px solid var(--border);
+      text-align: center;
+    }
+    .archive-cell:last-child { border-left: none; }
+    .archive-cell .k { font-size: 0.78rem; color: var(--muted); }
+    .archive-cell .v { font-size: 1.05rem; font-weight: 700; margin-top: 2px; }
+    .archive-foot {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .details-btn {
+      background: var(--pill);
+      color: var(--primary);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 7px 16px;
+      font-weight: 700;
+      font-size: 0.86rem;
+    }
+
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.45);
+      backdrop-filter: blur(4px);
+      z-index: 100;
+      padding: 16px;
+      align-items: center;
+      justify-content: center;
+    }
+    .modal-backdrop.show { display: flex; }
+    .modal-box {
+      width: min(440px, 100%);
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 26px;
+      padding: 20px;
+      box-shadow: 0 20px 45px rgba(15, 23, 42, 0.25);
+    }
+    .reason-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin: 12px 0;
+    }
+    .reason-btn {
+      padding: 11px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: var(--pill);
+      font-weight: 600;
+    }
+    .reason-btn.active {
+      background: var(--primary-soft);
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    .tab-pane { display: none; }
+    .tab-pane.active { display: block; }
+    .bottom-nav {
+      position: fixed;
+      bottom: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(740px, calc(100% - 20px));
+      background: var(--nav-bg);
+      backdrop-filter: blur(14px);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      padding: 6px 4px;
+      z-index: 50;
+      box-shadow: 0 12px 28px rgba(15, 23, 42, 0.12);
+    }
+    .nav-btn {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      padding: 7px 2px;
+      border-radius: 15px;
+      font-size: 0.72rem;
+      font-weight: 600;
+    }
+    .nav-btn.active {
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
+    .nav-icon { font-size: 1.08rem; line-height: 1; }
+    .rules-box {
+      background: var(--pill);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 13px 16px;
+      margin-bottom: 14px;
+      font-size: 0.9rem;
+      line-height: 1.85;
+    }
+    .rules-box ul { margin: 0; padding-right: 18px; }
+    .setting-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 14px;
+      border-radius: 16px;
+      background: var(--pill);
+      border: 1px solid var(--border);
+      margin-bottom: 10px;
+    }
+    .toast {
+      position: fixed;
+      top: 16px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-80px);
+      background: #163236;
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      z-index: 200;
+      opacity: 0;
+      transition: transform 0.25s ease, opacity 0.25s ease;
+    }
+    .toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+  </style>
+</head>
+<body>
+
+  <div class="toast" id="toast"></div>
+
+  <!-- رأس مختصر بدون الشهر -->
+  <div class="card" style="padding:13px 16px;">
+    <div class="row">
+      <div style="font-weight:700;font-size:1.06rem;">اليوم: <span id="dayNum">1</span></div>
+      <div class="row" style="gap:6px;">
+        <span class="badge danger" id="missedBadge">تفريط: 0 / 5</span>
+        <span class="badge" id="headerPagesBadge">0 / 604 ص</span>
+      </div>
+    </div>
+    <div class="warn-banner" id="missWarningBanner"></div>
+  </div>
+
+  <!-- 1. تبويب الخطة -->
+  <section class="tab-pane active" id="tab-plan">
+    <div class="card">
+      <div class="timer-box">
+        <span>الوقت المتبقي حتى 00:00 (GMT)</span>
+        <span class="timer-val" id="remainTimer">00:00:00</span>
+      </div>
+
+      <div class="locked-banner" id="lockedBanner">
+        تم إتمام خطة اليوم ✅ — لا يمكنك بدء خطة اليوم التالي قبل 00:00 بتوقيت غرينتش.
+      </div>
+
+      <div class="row" style="margin-bottom: 12px;">
+        <h2>خطة اليوم</h2>
+        <button class="warn" id="excuseBtn" type="button">أخذ عذر اليوم</button>
+      </div>
+
+      <div class="row" style="margin-bottom: 13px;" id="amountRow">
+        <label for="pageAmount" style="font-weight:500;">مقدار الحفظ اليومي:</label>
+        <select id="pageAmount">
+          <option value="0.5">0.5 صفحة</option>
+          <option value="1" selected>1 صفحة</option>
+          <option value="2">2 صفحة</option>
+          <option value="3">3 صفحات</option>
+          <option value="4">4 صفحات</option>
+          <option value="5">5 صفحات</option>
+          <option value="6">6 صفحات</option>
+        </select>
+      </div>
+
+      <div class="pillar" id="pillarHifz">
+        <h3>
+          <span>1. الحفظ</span>
+          <span class="badge" id="hifzRangeBadge">ص 0</span>
+        </h3>
+        <label class="task"><input type="checkbox" class="hifz-check" /> قراءة التفسير ×1</label>
+        <label class="task"><input type="checkbox" class="hifz-check" /> الاستماع لقارئ ×3</label>
+        <label class="task"><input type="checkbox" class="hifz-check" /> حفظ أولي بطريقتي</label>
+        <label class="task"><input type="checkbox" class="hifz-check" /> تسجيل صوتي ×3</label>
+        <label class="task"><input type="checkbox" class="hifz-check" /> تكرار الصفحة ×40</label>
+      </div>
+
+      <div class="pillar hidden-pillar" id="pillarYesterday">
+        <h3>
+          <span>2. تكرار الأمس ×5</span>
+          <span class="badge" id="yesterdayBadge">ص 0</span>
+        </h3>
+        <label class="task"><input type="checkbox" id="checkYesterday" /> تكرار مقدار حفظ الأمس ×5</label>
+      </div>
+
+      <div class="pillar hidden-pillar" id="pillarRabt">
+        <h3>
+          <span>3. الربط ×1</span>
+          <span class="badge" id="rabtBadge">لا يوجد</span>
+        </h3>
+        <label class="task"><input type="checkbox" id="checkRabt" /> إتمام ربط الصفحات</label>
+      </div>
+
+      <div class="pillar" id="pillarReview">
+        <h3>
+          <span>4. المراجعة (دورة 6 أيام)</span>
+          <span class="badge" id="reviewBadge">لا يوجد</span>
+        </h3>
+        <label class="task"><input type="checkbox" id="checkReview" /> إتمام مراجعة اليوم</label>
+      </div>
+
+      <button class="primary" id="completeBtn" type="button">✅ إتمام الخطة</button>
+      <div class="confirm-box" id="confirmBox">
+        <div style="font-weight:700;margin-bottom:8px;">هل تريد حقاً التأكيد؟</div>
+        <div class="row" style="justify-content:flex-start;">
+          <button class="primary" id="confirmYesBtn" type="button" style="width:auto;padding:8px 18px;">نعم، تأكيد</button>
+          <button class="secondary" id="confirmNoBtn" type="button">إلغاء</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="row">
+        <h2>تقويم الشهر (30 يوماً)</h2>
+        <span class="muted">أخضر: تم · أصفر: عذر · أحمر: تفريط</span>
+      </div>
+      <div class="calendar" id="calendarGrid"></div>
+    </div>
+  </section>
+
+  <!-- 2. تبويب العداد -->
+  <section class="tab-pane" id="tab-counter">
+    <div class="card">
+      <div class="row">
+        <h2>العداد</h2>
+        <button class="secondary" id="resetTapBtn" type="button">🔄 إعادة</button>
+      </div>
+      <div class="counter-circle-wrap">
+        <button class="counter-big-btn" id="tapCounterBtn" type="button">
+          <span id="tapCountVal">0</span>
+        </button>
+        <div class="muted">الحد الأقصى 500</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. تبويب الأرشيف -->
+  <section class="tab-pane" id="tab-archive">
+    <div id="archiveCardsContainer"></div>
+  </section>
+
+  <!-- 4. تبويب معلوماتك -->
+  <section class="tab-pane" id="tab-info">
+    <div class="card">
+      <h2>معلوماتك</h2>
+      <div style="margin-bottom:12px;">
+        <label for="fullNameInput" style="display:block;font-size:0.88rem;color:var(--muted);margin-bottom:6px;">الاسم واللقب</label>
+        <input id="fullNameInput" type="text" style="width:100%;" placeholder="اكتبي الاسم واللقب" />
+      </div>
+
+      <div class="rules-box">
+        <ul>
+          <li>لكِ الحق في <strong>5 تفريطات شهرياً</strong> فقط، والتفريط السادس يصفّر الحساب بالكامل.</li>
+          <li>تكرار الأمس: ما حفظتِه أمس ×5، وإذا لم تحفظي أمس (عذر/تفريط) تُخفى الخانة.</li>
+          <li>الربط يبقى ثابتاً طوال دورة المراجعة (6 أيام)، ثم يتقدم منطقياً بـ <strong>6–7 صفحات</strong> بعد كل دورة.</li>
+          <li>التوقيت معتمد على <strong>غرينتش (GMT)</strong> لتفادي فروق ساعة الجهاز.</li>
+          <li>الحفظ محلي في المتصفح؛ استخدمي التصدير والاستيراد للنسخ الاحتياطية.</li>
+        </ul>
+      </div>
+
+      <div class="row">
+        <button class="secondary" id="exportBtn" type="button" style="flex:1;">تصدير نسخة احتياطية</button>
+        <button class="secondary" id="importBtn" type="button" style="flex:1;">استيراد نسخة احتياطية</button>
+        <input type="file" id="importFile" accept=".json,application/json" hidden />
+      </div>
+    </div>
+  </section>
+
+  <!-- 5. تبويب الإعدادات -->
+  <section class="tab-pane" id="tab-settings">
+    <div class="card">
+      <h2>الإعدادات</h2>
+      <div class="setting-row" style="display:block;">
+        <div style="font-weight:700;margin-bottom:6px;">المزامنة بين الأجهزة</div>
+        <div class="muted" id="cloudStatus" style="margin-bottom:10px;">جارٍ تهيئة الاتصال...</div>
+        <div class="muted" id="cloudAccount" style="margin-bottom:10px;"></div>
+        <div class="row" style="justify-content:flex-start;">
+          <button class="primary" id="googleSignInBtn" type="button" style="width:auto;padding:10px 16px;">الدخول بحساب Google</button>
+          <button class="secondary" id="googleSignOutBtn" type="button" style="display:none;">تسجيل الخروج</button>
+        </div>
+        <div class="muted" style="margin-top:10px;line-height:1.7;">
+          بعد تسجيل الدخول تُحفظ بيانات البرنامج في حسابك وتُستعاد على أجهزتك الأخرى.
+          عند أول دخول، إذا لم توجد نسخة سحابية، تُرفع بيانات هذا الجهاز.
+        </div>
+      </div>
+      <div class="setting-row">
+        <div>
+          <div style="font-weight:700;">الوضع الليلي</div>
+          <div class="muted">تعتيم مريح للعين أثناء القراءة</div>
+        </div>
+        <button class="secondary" id="darkModeBtn" type="button">تفعيل</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- نافذة اختيار العذر -->
+  <div class="modal-backdrop" id="excuseModal">
+    <div class="modal-box">
+      <h3>ما هو عذر اليوم؟</h3>
+      <div class="reason-grid">
+        <button class="reason-btn active" type="button" data-reason="مرض">مرض</button>
+        <button class="reason-btn" type="button" data-reason="اختبارات">اختبارات</button>
+        <button class="reason-btn" type="button" data-reason="سفر">سفر</button>
+        <button class="reason-btn" type="button" data-reason="أخرى">أخرى</button>
+      </div>
+      <div id="otherReasonWrap" style="display:none;margin-bottom:12px;">
+        <input id="otherReasonInput" type="text" style="width:100%;" placeholder="اكتبي بالتحديد ماهو العذر..." />
+      </div>
+      <div class="row">
+        <button class="primary" id="saveExcuseBtn" type="button" style="flex:1;padding:11px;">حفظ العذر</button>
+        <button class="secondary" id="cancelExcuseBtn" type="button">إلغاء</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- نافذة تفاصيل السجل -->
+  <div class="modal-backdrop" id="detailModal">
+    <div class="modal-box">
+      <h3>تفاصيل اليوم</h3>
+      <div id="detailContent" style="line-height:1.9;margin-bottom:14px;"></div>
+      <button class="secondary" id="closeDetailBtn" type="button" style="width:100%;">إغلاق</button>
+    </div>
+  </div>
+
+  <!-- الشريط السفلي -->
+  <nav class="bottom-nav" aria-label="التنقل السفلي">
+    <button class="nav-btn active" data-tab="tab-plan" type="button">
+      <span class="nav-icon">📋</span>
+      <span>الخطة</span>
+    </button>
+    <button class="nav-btn" data-tab="tab-counter" type="button">
+      <span class="nav-icon">🔢</span>
+      <span>العداد</span>
+    </button>
+    <button class="nav-btn" data-tab="tab-archive" type="button">
+      <span class="nav-icon">🗂️</span>
+      <span>الأرشيف</span>
+    </button>
+    <button class="nav-btn" data-tab="tab-info" type="button">
+      <span class="nav-icon">👤</span>
+      <span>معلوماتك</span>
+    </button>
+    <button class="nav-btn" data-tab="tab-settings" type="button">
+      <span class="nav-icon">⚙️</span>
+      <span>الإعدادات</span>
+    </button>
+  </nav>
+
+  <script>
+    (function () {
+      const KEY = "tikrar_zero_v1_gmt";
+      const MAX_PAGES = 604;
+      const MAX_TAP = 500;
+      const VALID_AMOUNTS = [0.5, 1, 2, 3, 4, 5, 6];
+      let fallbackStorage = null;
+      let selectedReason = "مرض";
+      let toastTimer = null;
+
+      function showToast(msg) {
+        const el = document.getElementById("toast");
+        el.textContent = msg;
+        el.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.remove("show"), 2600);
+      }
+
+      function getUTCDayKey(d) {
+        const dt = d ? new Date(d) : new Date();
+        return (
+          dt.getUTCFullYear() +
+          "-" +
+          String(dt.getUTCMonth() + 1).padStart(2, "0") +
+          "-" +
+          String(dt.getUTCDate()).padStart(2, "0")
+        );
+      }
+
+      function formatNowUTCTime(d) {
+        const dt = d ? new Date(d) : new Date();
+        return (
+          String(dt.getUTCHours()).padStart(2, "0") +
+          ":" +
+          String(dt.getUTCMinutes()).padStart(2, "0") +
+          ":" +
+          String(dt.getUTCSeconds()).padStart(2, "0")
+        );
+      }
+
+      function getNextUTCMidnightMs(nowMs) {
+        const dt = new Date(nowMs);
+        return Date.UTC(dt.getUTCFullYear(), dt.getUTCMonth(), dt.getUTCDate() + 1, 0, 0, 0, 0);
+      }
+
+      function readStore() {
+        try { return window.localStorage.getItem(KEY); } catch (e) { return fallbackStorage; }
+      }
+      function writeStore(val) {
+        fallbackStorage = val;
+        try { window.localStorage.setItem(KEY, val); } catch (e) {}
+      }
+
+      function formatPageLabel(startP, endP, amount) {
+        const amt = Number(amount || 0);
+        if (amt === 1 || amt === 0) return String(startP);
+        return startP + " ← " + endP;
+      }
+
+      function buildBalancedSlices(startPool, endPool, days) {
+        const total = endPool - startPool + 1;
+        if (total <= 0) return [];
+        const slices = [];
+        let cursor = startPool;
+        let remPages = total;
+        for (let i = 0; i < days; i++) {
+          const remDays = days - i;
+          if (remPages <= 0) break;
+          const size = Math.max(1, Math.round(remPages / remDays));
+          const s = cursor;
+          const e = i === days - 1 ? endPool : Math.min(endPool, s + size - 1);
+          slices.push({ start: s, end: e });
+          cursor = e + 1;
+          remPages = endPool - cursor + 1;
+        }
+        return slices;
+      }
+
+      function defaultState(nowMs) {
+        const t = typeof nowMs === "number" ? nowMs : Date.now();
+        return {
+          fullName: "",
+          darkMode: false,
+          startedAt: t,
+          globalDay: 1,
+          month: 1,
+          dayInMonth: 1,
+          activeDateKey: getUTCDayKey(t),
+          completedToday: false,
+          completed604AtDay: null,
+          tapCount: 0,
+          totalPages: 0,
+          initialRepeats: 0,
+          repeatCount: 0,
+          totalExcusesAll: 0,
+          totalMissedAll: 0,
+          lastHifzStart: 0,
+          lastHifzEnd: 0,
+          lastHifzAmount: 0,
+          lastHifzDateKey: "",
+          hasYesterdayHifz: false,
+          pendingHifzAmount: 1,
+          isExcuseToday: false,
+          excuseReasonToday: "",
+          missedThisMonth: 0,
+          excusesThisMonth: 0,
+          rabtStart: 1,
+          rabtEnd: 0,
+          reviewPoolStart: 1,
+          reviewPoolEnd: 0,
+          reviewCycleDay: 0,
+          reviewCycleSlices: [],
+          hifzLog: [],
+          monthCalendar: {},
+          archiveEntries: []
+        };
+      }
+
+      function normalizeState(raw) {
+        if (!raw || typeof raw !== "object") return null;
+        const globalDay = Number(raw.globalDay);
+        const dayInMonth = Number(raw.dayInMonth);
+        const totalPages = Number(raw.totalPages);
+        if (!isFinite(globalDay) || globalDay < 1 || !isFinite(dayInMonth) || dayInMonth < 1 || dayInMonth > 30 || !isFinite(totalPages) || totalPages < 0) {
+          return null;
+        }
+        const pendingAmt = VALID_AMOUNTS.indexOf(Number(raw.pendingHifzAmount)) !== -1 ? Number(raw.pendingHifzAmount) : 1;
+        const poolStart = isFinite(Number(raw.reviewPoolStart)) ? Number(raw.reviewPoolStart) : 1;
+        const poolEnd = isFinite(Number(raw.reviewPoolEnd)) ? Number(raw.reviewPoolEnd) : 0;
+        const slices = Array.isArray(raw.reviewCycleSlices) ? raw.reviewCycleSlices : [];
+        return {
+          fullName: typeof raw.fullName === "string" ? raw.fullName : "",
+          darkMode: Boolean(raw.darkMode),
+          startedAt: isFinite(Number(raw.startedAt)) ? Number(raw.startedAt) : Date.now(),
+          globalDay: Math.floor(globalDay),
+          month: Math.max(1, Math.floor(Number(raw.month || 1))),
+          dayInMonth: Math.floor(dayInMonth),
+          activeDateKey: typeof raw.activeDateKey === "string" ? raw.activeDateKey : getUTCDayKey(),
+          completedToday: Boolean(raw.completedToday),
+          completed604AtDay: isFinite(Number(raw.completed604AtDay)) ? Number(raw.completed604AtDay) : null,
+          tapCount: Math.max(0, Math.min(MAX_TAP, Math.floor(Number(raw.tapCount || 0)))),
+          totalPages: Math.min(MAX_PAGES, Math.round(totalPages * 10) / 10),
+          initialRepeats: isFinite(Number(raw.initialRepeats)) ? Number(raw.initialRepeats) : 0,
+          repeatCount: isFinite(Number(raw.repeatCount)) ? Number(raw.repeatCount) : 0,
+          totalExcusesAll: isFinite(Number(raw.totalExcusesAll)) ? Number(raw.totalExcusesAll) : 0,
+          totalMissedAll: isFinite(Number(raw.totalMissedAll)) ? Number(raw.totalMissedAll) : 0,
+          lastHifzStart: isFinite(Number(raw.lastHifzStart)) ? Number(raw.lastHifzStart) : 0,
+          lastHifzEnd: isFinite(Number(raw.lastHifzEnd)) ? Number(raw.lastHifzEnd) : 0,
+          lastHifzAmount: isFinite(Number(raw.lastHifzAmount)) ? Number(raw.lastHifzAmount) : 0,
+          lastHifzDateKey: typeof raw.lastHifzDateKey === "string" ? raw.lastHifzDateKey : "",
+          hasYesterdayHifz: raw.hasYesterdayHifz !== undefined ? Boolean(raw.hasYesterdayHifz) : Number(raw.lastHifzAmount || 0) > 0,
+          pendingHifzAmount: pendingAmt,
+          isExcuseToday: Boolean(raw.isExcuseToday),
+          excuseReasonToday: typeof raw.excuseReasonToday === "string" ? raw.excuseReasonToday : "",
+          missedThisMonth: Math.max(0, Math.floor(Number(raw.missedThisMonth || 0))),
+          excusesThisMonth: Math.max(0, Math.floor(Number(raw.excusesThisMonth || 0))),
+          rabtStart: isFinite(Number(raw.rabtStart)) ? Number(raw.rabtStart) : 1,
+          rabtEnd: isFinite(Number(raw.rabtEnd)) ? Number(raw.rabtEnd) : 0,
+          reviewPoolStart: poolStart,
+          reviewPoolEnd: poolEnd,
+          reviewCycleDay: Math.max(0, Math.min(5, Math.floor(Number(raw.reviewCycleDay || 0)))),
+          reviewCycleSlices: slices,
+          hifzLog: Array.isArray(raw.hifzLog) ? raw.hifzLog : [],
+          monthCalendar: raw.monthCalendar && typeof raw.monthCalendar === "object" ? raw.monthCalendar : {},
+          archiveEntries: Array.isArray(raw.archiveEntries) ? raw.archiveEntries.slice(0, 200) : []
+        };
+      }
+
+      function loadState() {
+        try {
+          const raw = readStore();
+          if (raw) {
+            const parsed = normalizeState(JSON.parse(raw));
+            if (parsed) return parsed;
+          }
+        } catch (e) {}
+        return defaultState(Date.now());
+      }
+
+      let state = loadState();
+
+      function save() {
+        const snapshot = JSON.stringify(state);
+        writeStore(snapshot);
+        // Local storage remains the immediate backup; cloud sync runs when Google is connected.
+        if (window.tikrarCloudSave) window.tikrarCloudSave(snapshot);
+      }
+
+      function applyTheme() {
+        document.body.classList.toggle("dark", Boolean(state.darkMode));
+        document.getElementById("darkModeBtn").textContent = state.darkMode ? "إيقاف" : "تفعيل";
+      }
+
+      function getReviewSlice() {
+        if (!state.reviewCycleSlices || !state.reviewCycleSlices.length) {
+          if (state.reviewPoolEnd >= state.reviewPoolStart && state.reviewPoolEnd > 0) {
+            state.reviewCycleSlices = buildBalancedSlices(state.reviewPoolStart, state.reviewPoolEnd, 6);
+          } else {
+            return null;
+          }
+        }
+        if (!state.reviewCycleSlices.length) return null;
+        return state.reviewCycleSlices[Math.min(state.reviewCycleDay, state.reviewCycleSlices.length - 1)];
+      }
+
+      function getRabtRange() {
+        const minDay = Math.max(1, state.globalDay - 30);
+        const hasRecent = state.hifzLog.some(i => i.day >= minDay && i.day < state.globalDay && Number(i.amount || 0) > 0);
+        if (!hasRecent || state.totalPages <= 0 || state.rabtEnd < state.rabtStart) return null;
+        const effectiveEnd = state.hasYesterdayHifz
+          ? Math.max(state.rabtStart, Math.min(state.rabtEnd, state.lastHifzStart - 1))
+          : Math.max(state.rabtStart, state.rabtEnd);
+        if (effectiveEnd < state.rabtStart) return null;
+        return { start: state.rabtStart, end: effectiveEnd };
+      }
+
+      function advanceReviewCycleAfterCompletion() {
+        const poolSpan = Math.max(0, state.reviewPoolEnd - state.reviewPoolStart + 1);
+        const step = poolSpan > 0 ? Math.min(7, Math.max(6, Math.round(poolSpan / 5))) : 6;
+        if (state.totalPages >= MAX_PAGES) {
+          state.reviewPoolStart = 1;
+          state.reviewPoolEnd = MAX_PAGES;
+          state.reviewCycleDay = 0;
+          state.reviewCycleSlices = buildBalancedSlices(1, MAX_PAGES, 6);
+          state.rabtStart = MAX_PAGES;
+          state.rabtEnd = MAX_PAGES;
+          return;
+        }
+        const maxStart = Math.max(1, state.totalPages - 1);
+        const nextRabtStart = Math.min(maxStart, state.rabtStart + step);
+        const released = Math.max(1, nextRabtStart - state.rabtStart);
+        state.reviewPoolStart = Math.max(1, state.reviewPoolStart + released);
+        state.reviewPoolEnd = Math.max(state.reviewPoolStart, nextRabtStart - 1);
+        state.rabtStart = nextRabtStart;
+        state.rabtEnd = state.totalPages;
+        state.reviewCycleDay = 0;
+        state.reviewCycleSlices = buildBalancedSlices(state.reviewPoolStart, state.reviewPoolEnd, 6);
+      }
+
+      function resetCheckboxes() {
+        document.querySelectorAll('input[type="checkbox"]').forEach(cb => { cb.checked = false; });
+      }
+
+      function recordArchiveEntry(type, pageText, sectionText, repeats, reason) {
+        const rabt = getRabtRange();
+        const rev = getReviewSlice();
+        state.archiveEntries.unshift({
+          dateKey: state.activeDateKey,
+          time: formatNowUTCTime(),
+          day: state.dayInMonth,
+          type: type,
+          pageText: pageText,
+          sectionText: sectionText,
+          repeats: repeats,
+          rabtText: rabt ? (rabt.start + " إلى " + rabt.end) : "لا يوجد",
+          reviewText: rev ? (rev.start + " إلى " + rev.end) : "لا يوجد",
+          reason: reason || ""
+        });
+        if (state.archiveEntries.length > 200) state.archiveEntries.length = 200;
+      }
+
+      function advanceDay(nextDateKey, wasHifzDone) {
+        state.globalDay += 1;
+        state.dayInMonth += 1;
+        state.activeDateKey = nextDateKey;
+        state.completedToday = false;
+        state.isExcuseToday = false;
+        state.excuseReasonToday = "";
+        state.hasYesterdayHifz = Boolean(wasHifzDone);
+        if (state.dayInMonth > 30) {
+          state.dayInMonth = 1;
+          state.month += 1;
+          state.missedThisMonth = 0;
+          state.excusesThisMonth = 0;
+          state.monthCalendar = {};
+        }
+      }
+
+      function checkMidnightRollover() {
+        const now = Date.now();
+        const todayKey = getUTCDayKey(now);
+        if (state.activeDateKey === todayKey) return false;
+        if (!state.completedToday) {
+          state.missedThisMonth += 1;
+          state.totalMissedAll += 1;
+          state.monthCalendar[state.dayInMonth] = "missed";
+          recordArchiveEntry("missed", String(state.totalPages), "تفريط", 0, "تفريط يومي");
+          if (state.missedThisMonth >= 6) {
+            const nameKeep = state.fullName;
+            const darkKeep = state.darkMode;
+            state = defaultState(now);
+            state.fullName = nameKeep;
+            state.darkMode = darkKeep;
+            save();
+            return true;
+          }
+          state.hasYesterdayHifz = false;
+          state.activeDateKey = todayKey;
+          state.isExcuseToday = false;
+          state.excuseReasonToday = "";
+          save();
+          return true;
+        }
+        const wasHifzDone = state.lastHifzDateKey === state.activeDateKey && state.lastHifzAmount > 0;
+        advanceDay(todayKey, wasHifzDone);
+        save();
+        return true;
+      }
+
+      function pad2(n) { return n < 10 ? "0" + n : String(n); }
+      function updateTimer() {
+        if (checkMidnightRollover()) render();
+        const now = Date.now();
+        const rem = Math.max(0, getNextUTCMidnightMs(now) - now);
+        const sec = Math.floor(rem / 1000);
+        document.getElementById("remainTimer").textContent =
+          pad2(Math.floor(sec / 3600)) + ":" + pad2(Math.floor((sec % 3600) / 60)) + ":" + pad2(sec % 60);
+      }
+
+      function renderCalendar() {
+        const grid = document.getElementById("calendarGrid");
+        grid.innerHTML = "";
+        for (let d = 1; d <= 30; d++) {
+          const cell = document.createElement("div");
+          cell.className = "day-cell";
+          if (d === state.dayInMonth) cell.className += " current";
+          const st = state.monthCalendar[d];
+          let icon = "";
+          if (st === "done") { cell.className += " done"; icon = " ✓"; }
+          else if (st === "excuse") { cell.className += " excuse"; icon = " •"; }
+          else if (st === "missed") { cell.className += " missed"; icon = " ×"; }
+          cell.textContent = d + icon;
+          grid.appendChild(cell);
+        }
+      }
+
+      function renderArchive() {
+        const container = document.getElementById("archiveCardsContainer");
+        container.innerHTML = "";
+        if (!state.archiveEntries.length) {
+          container.innerHTML = '<div class="card muted">لا توجد سجلات في الأرشيف بعد.</div>';
+          return;
+        }
+        state.archiveEntries.forEach(function (entry, idx) {
+          const card = document.createElement("div");
+          card.className = "archive-card" + (entry.type === "excuse" ? " excuse-card" : entry.type === "missed" ? " missed-card" : "");
+          const statusText = entry.type === "excuse"
+            ? ("عذر: " + (entry.reason || "محدد"))
+            : entry.type === "missed"
+              ? "تفريط"
+              : "تم تأكيد إتمام البرنامج";
+
+          card.innerHTML =
+            '<div class="archive-head">' +
+              '<span class="archive-time">' + entry.time + ' ' + entry.dateKey + ' GMT</span>' +
+              '<span class="archive-icon-box">' + (entry.type === "excuse" ? "🟡" : entry.type === "missed" ? "❌" : "📖") + '</span>' +
+            '</div>' +
+            '<div class="archive-grid">' +
+              '<div class="archive-grid-row">' +
+                '<div class="archive-cell"><div class="k">رقم الصفحة</div><div class="v">' + entry.pageText + '</div></div>' +
+                '<div class="archive-cell"><div class="k">التكرارات</div><div class="v">' + entry.repeats + '</div></div>' +
+              '</div>' +
+              '<div class="archive-grid-row cols-3">' +
+                '<div class="archive-cell"><div class="k">اليوم</div><div class="v">' + entry.day + '</div></div>' +
+                '<div class="archive-cell"><div class="k">القسم</div><div class="v">' + entry.sectionText + '</div></div>' +
+                '<div class="archive-cell"><div class="k">الربط</div><div class="v">' + entry.rabtText + '</div></div>' +
+              '</div>' +
+            '</div>' +
+            '<div class="archive-foot">' +
+              '<span style="font-weight:700;font-size:0.9rem;">✓ ' + statusText + '</span>' +
+              '<button class="details-btn" type="button" data-idx="' + idx + '">تفاصيل ‹</button>' +
+            '</div>';
+          container.appendChild(card);
+        });
+
+        container.querySelectorAll(".details-btn").forEach(function (btn) {
+          btn.onclick = function () {
+            const e = state.archiveEntries[Number(btn.getAttribute("data-idx"))];
+            if (!e) return;
+            document.getElementById("detailContent").innerHTML =
+              "<div><strong>التاريخ:</strong> " + e.dateKey + " — " + e.time + " GMT</div>" +
+              "<div><strong>اليوم:</strong> " + e.day + "</div>" +
+              "<div><strong>الصفحة:</strong> " + e.pageText + "</div>" +
+              "<div><strong>التكرارات:</strong> " + e.repeats + "</div>" +
+              "<div><strong>الربط:</strong> " + e.rabtText + "</div>" +
+              "<div><strong>المراجعة:</strong> " + e.reviewText + "</div>" +
+              (e.reason ? "<div><strong>سبب العذر:</strong> " + e.reason + "</div>" : "");
+            document.getElementById("detailModal").classList.add("show");
+          };
+        });
+      }
+
+      function render() {
+        applyTheme();
+        const rabt = getRabtRange();
+        const rev = getReviewSlice();
+        const hifzDone = state.totalPages >= MAX_PAGES;
+
+        document.getElementById("dayNum").textContent = state.dayInMonth;
+        document.getElementById("missedBadge").textContent = "تفريط: " + state.missedThisMonth + " / 5";
+        document.getElementById("headerPagesBadge").textContent = state.totalPages + " / 604 ص";
+
+        const warnBanner = document.getElementById("missWarningBanner");
+        const daysLeftInMonth = Math.max(0, 30 - state.dayInMonth);
+        if (state.missedThisMonth >= 4) {
+          warnBanner.className = "warn-banner danger show";
+          warnBanner.textContent = "تحذير: وصلتِ إلى " + state.missedThisMonth + "/5 تفريطات (متبقي " + daysLeftInMonth + " يوم).";
+        } else if (state.missedThisMonth >= 3) {
+          warnBanner.className = "warn-banner show";
+          warnBanner.textContent = "تنبيه: لديكِ " + state.missedThisMonth + "/5 تفريطات هذا الشهر (متبقي " + daysLeftInMonth + " يوم).";
+        } else {
+          warnBanner.className = "warn-banner";
+        }
+
+        const sel = document.getElementById("pageAmount");
+        sel.value = String(state.pendingHifzAmount);
+        const remainingTo604 = Math.max(0, Math.round((MAX_PAGES - state.totalPages) * 10) / 10);
+        const effAmt = Math.min(state.pendingHifzAmount, remainingTo604);
+        const endP = Math.round((state.totalPages + effAmt) * 10) / 10;
+
+        document.getElementById("hifzRangeBadge").textContent = hifzDone ? "مكتمل 604" : ("ص " + formatPageLabel(state.totalPages, endP, effAmt));
+        document.getElementById("yesterdayBadge").textContent = "ص " + formatPageLabel(state.lastHifzStart, state.lastHifzEnd, state.lastHifzAmount);
+        document.getElementById("rabtBadge").textContent = rabt ? ("ص " + rabt.start + " ← " + rabt.end) : "لا يوجد";
+        document.getElementById("reviewBadge").textContent = rev ? ("ص " + rev.start + " ← " + rev.end) : "لا يوجد";
+
+        const locked = state.completedToday;
+        document.getElementById("lockedBanner").className = locked ? "locked-banner show" : "locked-banner";
+        document.getElementById("completeBtn").disabled = locked;
+        document.getElementById("excuseBtn").disabled = locked;
+        sel.disabled = locked || hifzDone;
+
+        const pillarHifz = document.getElementById("pillarHifz");
+        const amountRow = document.getElementById("amountRow");
+        const excuseBtn = document.getElementById("excuseBtn");
+        if (hifzDone || (state.isExcuseToday && !locked) || locked) {
+          pillarHifz.className = "pillar disabled";
+          amountRow.style.opacity = "0.45";
+        } else {
+          pillarHifz.className = "pillar";
+          amountRow.style.opacity = "1";
+        }
+        excuseBtn.textContent = state.isExcuseToday ? ("عذر: " + (state.excuseReasonToday || "محدد")) : "أخذ عذر اليوم";
+
+        const showYesterday = state.hasYesterdayHifz && state.lastHifzAmount > 0;
+        document.getElementById("pillarYesterday").className = showYesterday ? "pillar" : "pillar hidden-pillar";
+        document.getElementById("pillarRabt").className = rabt ? "pillar" : "pillar hidden-pillar";
+
+        document.getElementById("tapCountVal").textContent = state.tapCount;
+        if (document.activeElement !== document.getElementById("fullNameInput")) {
+          document.getElementById("fullNameInput").value = state.fullName;
+        }
+
+        renderCalendar();
+        renderArchive();
+        updateTimer();
+      }
+
+      document.querySelectorAll(".nav-btn").forEach(function (btn) {
+        btn.onclick = function () {
+          const targetId = btn.getAttribute("data-tab");
+          document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
+          document.querySelectorAll(".tab-pane").forEach(p => p.classList.remove("active"));
+          btn.classList.add("active");
+          document.getElementById(targetId).classList.add("active");
+        };
+      });
+
+      const excuseModal = document.getElementById("excuseModal");
+      document.getElementById("excuseBtn").onclick = function () {
+        if (state.completedToday) return;
+        if (state.isExcuseToday) {
+          state.isExcuseToday = false;
+          state.excuseReasonToday = "";
+          save();
+          render();
+          return;
+        }
+        document.getElementById("otherReasonInput").value = "";
+        excuseModal.classList.add("show");
+      };
+      document.querySelectorAll(".reason-btn").forEach(function (btn) {
+        btn.onclick = function () {
+          document.querySelectorAll(".reason-btn").forEach(b => b.classList.remove("active"));
+          btn.classList.add("active");
+          selectedReason = btn.getAttribute("data-reason");
+          document.getElementById("otherReasonWrap").style.display = selectedReason === "أخرى" ? "block" : "none";
+        };
+      });
+      document.getElementById("cancelExcuseBtn").onclick = () => excuseModal.classList.remove("show");
+      document.getElementById("saveExcuseBtn").onclick = function () {
+        const customText = document.getElementById("otherReasonInput").value.trim();
+        const reason = selectedReason === "أخرى" ? (customText || "أخرى") : selectedReason;
+        state.isExcuseToday = true;
+        state.excuseReasonToday = reason;
+        document.getElementById("otherReasonInput").value = "";
+        excuseModal.classList.remove("show");
+        save();
+        render();
+      };
+
+      document.getElementById("darkModeBtn").onclick = function () {
+        state.darkMode = !state.darkMode;
+        save();
+        applyTheme();
+      };
+      document.getElementById("closeDetailBtn").onclick = () => document.getElementById("detailModal").classList.remove("show");
+
+      document.getElementById("fullNameInput").oninput = e => { state.fullName = e.target.value; save(); };
+      document.getElementById("tapCounterBtn").onclick = function () {
+        if (state.tapCount < MAX_TAP) { state.tapCount += 1; state.repeatCount += 1; save(); render(); }
+      };
+      document.getElementById("resetTapBtn").onclick = function () { state.tapCount = 0; save(); render(); };
+      document.getElementById("pageAmount").onchange = function (e) {
+        if (state.completedToday || state.totalPages >= MAX_PAGES) return;
+        const val = parseFloat(e.target.value);
+        if (VALID_AMOUNTS.indexOf(val) !== -1) { state.pendingHifzAmount = val; save(); render(); }
+      };
+      document.getElementById("completeBtn").onclick = () => document.getElementById("confirmBox").classList.add("show");
+      document.getElementById("confirmNoBtn").onclick = () => document.getElementById("confirmBox").classList.remove("show");
+
+      document.getElementById("confirmYesBtn").onclick = function () {
+        if (state.completedToday) return;
+        document.getElementById("confirmBox").classList.remove("show");
+
+        const yesterdayRep = state.hasYesterdayHifz ? Math.round(state.lastHifzAmount * 5 * 10) / 10 : 0;
+
+        if (state.isExcuseToday) {
+          state.repeatCount += yesterdayRep;
+          state.monthCalendar[state.dayInMonth] = "excuse";
+          state.excusesThisMonth += 1;
+          state.totalExcusesAll += 1;
+          recordArchiveEntry("excuse", String(state.totalPages), "عذر", yesterdayRep, state.excuseReasonToday || "عذر");
+          state.isExcuseToday = false;
+          state.excuseReasonToday = "";
+          state.hasYesterdayHifz = false;
+        } else if (state.totalPages >= MAX_PAGES) {
+          state.repeatCount += yesterdayRep;
+          state.monthCalendar[state.dayInMonth] = "done";
+          recordArchiveEntry("done", String(MAX_PAGES), "مراجعة", yesterdayRep, "");
+          state.hasYesterdayHifz = false;
+          if (state.reviewCycleDay >= 5) {
+            advanceReviewCycleAfterCompletion();
+          } else {
+            state.reviewCycleDay += 1;
+          }
+        } else {
+          const remaining = Math.max(0, Math.round((MAX_PAGES - state.totalPages) * 10) / 10);
+          const amt = Math.min(state.pendingHifzAmount, remaining);
+          const startP = state.totalPages;
+          const endP = Math.round((startP + amt) * 10) / 10;
+          const dayRepeats = Math.round((amt * 40 + yesterdayRep) * 10) / 10;
+          state.totalPages = endP;
+          if (endP >= MAX_PAGES && state.completed604AtDay === null) state.completed604AtDay = state.globalDay;
+          state.repeatCount += dayRepeats;
+          state.lastHifzStart = startP;
+          state.lastHifzEnd = endP;
+          state.lastHifzAmount = amt;
+          state.lastHifzDateKey = state.activeDateKey;
+          state.hasYesterdayHifz = amt > 0;
+          if (state.rabtEnd < state.rabtStart) state.rabtStart = Math.max(1, Math.floor(startP) || 1);
+          state.rabtEnd = endP;
+          if (state.reviewPoolEnd < state.reviewPoolStart && endP >= 6) {
+            state.reviewPoolStart = 1;
+            state.reviewPoolEnd = Math.max(1, Math.floor(endP) - 1);
+            state.reviewCycleSlices = buildBalancedSlices(state.reviewPoolStart, state.reviewPoolEnd, 6);
+          }
+          state.hifzLog.push({ day: state.globalDay, start: startP, end: endP, amount: amt });
+          state.monthCalendar[state.dayInMonth] = "done";
+          recordArchiveEntry("done", formatPageLabel(startP, endP, amt), amt === 1 ? "صفحة واحدة" : (amt + " ص"), dayRepeats, "");
+          if (state.reviewCycleSlices.length) {
+            if (state.reviewCycleDay >= 5) {
+              advanceReviewCycleAfterCompletion();
+            } else {
+              state.reviewCycleDay += 1;
+            }
+          }
+        }
+
+        state.completedToday = true;
+        resetCheckboxes();
+        save();
+        render();
+        showToast("تم حفظ خطة اليوم ✅");
+      };
+
+      document.getElementById("exportBtn").onclick = function () {
+        const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "tikrar-d" + state.dayInMonth + ".json";
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast("تم تصدير النسخة الاحتياطية");
+      };
+
+      const importInput = document.getElementById("importFile");
+      document.getElementById("importBtn").onclick = () => { importInput.value = ""; importInput.click(); };
+      importInput.onchange = function (e) {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = function () {
+          try {
+            const parsed = normalizeState(JSON.parse(String(reader.result || "")));
+            if (!parsed) {
+              showToast("ملف النسخة الاحتياطية غير صالح");
+              return;
+            }
+            state = parsed;
+            resetCheckboxes();
+            save();
+            render();
+            showToast("تم استيراد النسخة بنجاح");
+          } catch (err) {
+            showToast("تعذّر قراءة الملف");
+          }
+        };
+        reader.readAsText(file);
+      };
+
+      // Firebase module uses these two functions to safely restore/sync the app state.
+      window.tikrarGetLocalState = function () {
+        return JSON.stringify(state);
+      };
+      window.tikrarApplyCloudState = function (raw) {
+        try {
+          const parsed = normalizeState(JSON.parse(raw));
+          if (!parsed) throw new Error("invalid cloud state");
+          state = parsed;
+          writeStore(JSON.stringify(state));
+          resetCheckboxes();
+          render();
+          return true;
+        } catch (e) {
+          return false;
+        }
+      };
+
+      checkMidnightRollover();
+      writeStore(JSON.stringify(state));
+      render();
+      setInterval(updateTimer, 1000);
+    })();
+  </script>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+    import {
+      getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged
+    } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+    import {
+      getFirestore, doc, getDoc, setDoc, serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyDoxI2ghQSuq70asLZ2IgcBd2SX2wgfkn8",
+      authDomain: "tikrarati.firebaseapp.com",
+      projectId: "tikrarati",
+      storageBucket: "tikrarati.firebasestorage.app",
+      messagingSenderId: "689133280589",
+      appId: "1:689133280589:web:95dc1891c53bf55b5f6b04",
+      measurementId: "G-2GLN95ELW6"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+    const provider = new GoogleAuthProvider();
+
+    const statusEl = document.getElementById("cloudStatus");
+    const accountEl = document.getElementById("cloudAccount");
+    const loginBtn = document.getElementById("googleSignInBtn");
+    const logoutBtn = document.getElementById("googleSignOutBtn");
+
+    let currentUser = null;
+    let cloudReady = false;
+    let saveTimer = null;
+    let saving = Promise.resolve();
+
+    function status(message) {
+      if (statusEl) statusEl.textContent = message;
+    }
+
+    async function writeCloud(snapshot, user) {
+      const ref = doc(db, "users", user.uid);
+      const data = JSON.parse(snapshot);
+      saving = saving.then(() => setDoc(ref, {
+        state: data,
+        updatedAt: serverTimestamp()
+      }));
+      try {
+        await saving;
+        status("متصل — تمت مزامنة بياناتك مع حساب Google.");
+      } catch (error) {
+        console.error("Cloud save failed:", error);
+        status("تعذّر الحفظ السحابي. بياناتك ما زالت محفوظة على هذا الجهاز.");
+      }
+    }
+
+    window.tikrarCloudSave = function (snapshot) {
+      if (!currentUser || !cloudReady) return;
+      clearTimeout(saveTimer);
+      saveTimer = setTimeout(() => writeCloud(snapshot, currentUser), 650);
+    };
+
+    loginBtn.addEventListener("click", async () => {
+      loginBtn.disabled = true;
+      status("جارٍ فتح نافذة تسجيل الدخول...");
+      try {
+        await signInWithPopup(auth, provider);
+      } catch (error) {
+        console.error("Google sign-in failed:", error);
+        status(error.code === "auth/unauthorized-domain"
+          ? "هذا النطاق غير مصرح به. أضيفيه في Firebase Authentication ثم Settings ثم Authorized domains."
+          : "لم يكتمل تسجيل الدخول. جرّبي فتح البرنامج من رابط HTTPS وليس من ملف الهاتف مباشرة.");
+      } finally {
+        loginBtn.disabled = false;
+      }
+    });
+
+    logoutBtn.addEventListener("click", async () => {
+      try {
+        await signOut(auth);
+      } catch (error) {
+        console.error(error);
+        status("تعذّر تسجيل الخروج.");
+      }
+    });
+
+    onAuthStateChanged(auth, async (user) => {
+      currentUser = user;
+      cloudReady = false;
+      clearTimeout(saveTimer);
+
+      if (!user) {
+        accountEl.textContent = "";
+        loginBtn.style.display = "";
+        logoutBtn.style.display = "none";
+        status("لم تسجّلي الدخول بعد. بياناتك محفوظة محليًا على هذا الجهاز.");
+        return;
+      }
+
+      loginBtn.style.display = "none";
+      logoutBtn.style.display = "";
+      accountEl.textContent = "الحساب: " + (user.email || "");
+      status("جارٍ فحص النسخة السحابية...");
+
+      try {
+        const ref = doc(db, "users", user.uid);
+        const snap = await getDoc(ref);
+
+        if (snap.exists() && snap.data().state) {
+          // Keep a local safety copy before replacing this device's state with the cloud copy.
+          try {
+            localStorage.setItem("tikrar_before_cloud_restore_" + user.uid,
+              window.tikrarGetLocalState());
+          } catch (e) {}
+          const ok = window.tikrarApplyCloudState(JSON.stringify(snap.data().state));
+          if (!ok) throw new Error("Cloud data format is invalid");
+          status("تم استرجاع بياناتك السحابية بنجاح.");
+        } else {
+          // First sign-in: upload this device's existing local progress, not a blank state.
+          await writeCloud(window.tikrarGetLocalState(), user);
+          status("تم حفظ تقدم هذا الجهاز في حسابك لأول مرة.");
+        }
+        cloudReady = true;
+      } catch (error) {
+        console.error("Cloud restore failed:", error);
+        status("تعذّر الاتصال بقاعدة البيانات. تحققي من قواعد Firestore والاتصال بالإنترنت.");
+      }
+    });
+  </script>
+
+</body>
+</html>
