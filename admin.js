@@ -32,11 +32,11 @@ const frameEl = document.getElementById("tikrarFrame");
 let isAdminUser = false;
 
 function isAdminAccount(user) {
-  return Boolean(
-    user &&
-    user.emailVerified &&
-    (user.email || "").toLowerCase() === ADMIN_EMAIL.toLowerCase()
-  );
+  if (!user) return false;
+  const emailMatch = (user.email || "").trim().toLowerCase() === ADMIN_EMAIL.toLowerCase();
+  if (!emailMatch) return false;
+  // في بعض حالات تسجيل الدخول عبر Google يكون emailVerified true، وفي روابط البريد قد يكون false أحيانًا
+  return user.emailVerified !== false;
 }
 
 function setAdminStatus(text) {
@@ -100,6 +100,14 @@ function parseStatePayload(payloadStr) {
   }
 }
 
+function escapeHtml(str) {
+  return String(str)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
 function renderArchive(email, uid, stateObj) {
   if (!archiveBoxEl) return;
   const entries = Array.isArray(stateObj?.archiveEntries) ? stateObj.archiveEntries : [];
@@ -136,14 +144,6 @@ function renderArchive(email, uid, stateObj) {
     </div>
     <div class="admin-archive-list">${rowsHtml}</div>
   `;
-}
-
-function escapeHtml(str) {
-  return String(str)
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
 }
 
 async function loadUsersList() {
@@ -261,7 +261,10 @@ async function loadUsersList() {
 }
 
 function openAdminModal() {
-  if (!isAdminUser) return;
+  if (!isAdminUser) {
+    setAdminStatus("هذه اللوحة متاحة لحساب المديرة فقط.");
+    return;
+  }
   modalEl?.classList.add("show");
   modalEl?.setAttribute("aria-hidden", "false");
   loadUsersList();
