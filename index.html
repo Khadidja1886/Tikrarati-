@@ -3,43 +3,69 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>تكراراتي — البوابة</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <title>تكراراتي</title>
   <style>
     * { box-sizing: border-box; }
-    body {
+    html, body {
       margin: 0;
-      font-family: "IBM Plex Sans Arabic", system-ui, sans-serif;
+      padding: 0;
+      width: 100%;
+      height: 100%;
       background: #f4f7f6;
-      color: #1e293b;
-      min-height: 100vh;
-      display: flex;
-      flex-direction: column;
+      overflow: hidden;
     }
-    .topbar {
-      background: #ffffff;
-      border-bottom: 1px solid #e2e8f0;
-      padding: 12px 16px;
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
+    iframe {
+      width: 100%;
+      height: 100%;
+      border: none;
+      display: block;
+    }
+    .auth-modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.5);
+      backdrop-filter: blur(4px);
+      display: none;
       align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 999;
+      font-family: "IBM Plex Sans Arabic", system-ui, sans-serif;
+    }
+    .auth-modal.show { display: flex; }
+    .auth-card {
+      width: min(430px, 100%);
+      background: #fff;
+      color: #0f172a;
+      border-radius: 22px;
+      padding: 18px;
+      box-shadow: 0 20px 45px rgba(15, 23, 42, 0.25);
+    }
+    .auth-head {
+      display: flex;
       justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
     }
     .auth-controls {
       display: flex;
-      flex-wrap: wrap;
+      flex-direction: column;
       gap: 8px;
-      align-items: center;
+    }
+    .auth-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
     }
     input, button {
       font-family: inherit;
-      font-size: 0.9rem;
+      font-size: 0.92rem;
       border-radius: 12px;
+      padding: 9px 12px;
+    }
+    input {
       border: 1px solid #cbd5e1;
-      padding: 8px 12px;
+      width: 100%;
     }
     button {
       cursor: pointer;
@@ -47,39 +73,37 @@
       color: #fff;
       border: none;
       font-weight: 600;
+      flex: 1;
     }
     button.secondary { background: #e2e8f0; color: #0f172a; }
     button:disabled { opacity: 0.5; cursor: not-allowed; }
-    .meta { font-size: 0.82rem; color: #475569; }
-    .frame-wrap { flex: 1; display: flex; }
-    iframe {
-      width: 100%;
-      min-height: calc(100vh - 68px);
-      border: none;
-      background: transparent;
-    }
+    .meta { font-size: 0.84rem; color: #475569; margin-top: 8px; }
   </style>
 </head>
 <body>
-  <header class="topbar">
-    <div>
-      <strong>تكراراتي</strong>
-      <span class="meta" id="userBadge">غير مسجلة (حفظ محلي فقط)</span>
+  <iframe id="tikrarFrame" data-src="tikrar.html" src="tikrar.html" title="برنامج التكرار"></iframe>
+
+  <div class="auth-modal" id="authModal" aria-hidden="true">
+    <div class="auth-card">
+      <div class="auth-head">
+        <strong>الحساب والمزامنة السحابية</strong>
+        <button type="button" class="secondary" id="closeAuthModalBtn" style="flex:0 0 auto;padding:6px 12px;">إغلاق</button>
+      </div>
+      <div class="meta" id="userBadge">غير مسجلة (حفظ محلي فقط)</div>
+      <div class="auth-controls" style="margin-top:10px;">
+        <input id="emailInput" type="email" placeholder="بريدكِ الإلكتروني (بدون كلمة مرور)" />
+        <div class="auth-row">
+          <button id="sendLinkBtn" type="button">إرسال رابط الدخول</button>
+          <button id="googleBtn" class="secondary" type="button">Google</button>
+        </div>
+        <div class="auth-row">
+          <button id="syncNowBtn" class="secondary" type="button" disabled>مزامنة الآن</button>
+          <button id="logoutBtn" class="secondary" type="button" hidden>خروج</button>
+        </div>
+      </div>
       <div class="meta" id="syncStatus">جاهز</div>
     </div>
-
-    <div class="auth-controls">
-      <input id="emailInput" type="email" placeholder="بريدكِ الإلكتروني (بدون كلمة مرور)" />
-      <button id="sendLinkBtn" type="button">إرسال رابط الدخول</button>
-      <button id="googleBtn" class="secondary" type="button">Google</button>
-      <button id="syncNowBtn" class="secondary" type="button" disabled>مزامنة الآن</button>
-      <button id="logoutBtn" class="secondary" type="button" hidden>خروج</button>
-    </div>
-  </header>
-
-  <main class="frame-wrap">
-    <iframe id="tikrarFrame" data-src="tikrar.html" src="tikrar.html" title="برنامج التكرار"></iframe>
-  </main>
+  </div>
 
   <script src="./firebase-config.js"></script>
   <script type="module" src="./auth-sync.js"></script>
