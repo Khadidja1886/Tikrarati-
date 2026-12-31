@@ -35,7 +35,6 @@ function isAdminAccount(user) {
   if (!user) return false;
   const emailMatch = (user.email || "").trim().toLowerCase() === ADMIN_EMAIL.toLowerCase();
   if (!emailMatch) return false;
-  // في بعض حالات تسجيل الدخول عبر Google يكون emailVerified true، وفي روابط البريد قد يكون false أحيانًا
   return user.emailVerified !== false;
 }
 
@@ -256,7 +255,16 @@ async function loadUsersList() {
       listEl.appendChild(card);
     });
   } catch (err) {
-    setAdminStatus("تعذّر تحميل المشتركات: " + (err?.message || "خطأ"));
+    setAdminStatus(
+      "تعذّر تحميل المشتركات (" +
+      (auth.currentUser?.email || "غير مسجلة") +
+      " | verified=" +
+      String(auth.currentUser?.emailVerified) +
+      " | code=" +
+      String(err?.code || "") +
+      "): " +
+      (err?.message || "خطأ")
+    );
   }
 }
 
