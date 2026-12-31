@@ -416,6 +416,7 @@
       border: 1px solid var(--border);
       margin-bottom: 10px;
     }
+    .setting-row[hidden] { display: none !important; }
     .toast {
       position: fixed;
       top: 16px;
@@ -610,7 +611,7 @@
         </div>
       </div>
 
-      <div class="setting-row" id="adminPanelRow" hidden>
+      <div class="setting-row" id="adminPanelRow" hidden style="display:none;">
         <div>
           <div style="font-weight:700;">لوحة المديرة</div>
           <div class="muted">عرض أرشيف المشتركات، تصفير الحساب، أو حذف البيانات</div>
@@ -1287,7 +1288,10 @@
           data.signedIn ? (data.email || "حساب مفعّل") : "غير مسجلة (حفظ محلي فقط)";
         if (data.status) document.getElementById("cloudStatusLabel").textContent = data.status;
         document.getElementById("cloudLogoutBtn").hidden = !data.signedIn;
-        document.getElementById("adminPanelRow").hidden = !Boolean(data.isAdmin);
+        const showAdmin = Boolean(data.signedIn && data.isAdmin);
+        const adminRow = document.getElementById("adminPanelRow");
+        adminRow.hidden = !showAdmin;
+        adminRow.style.display = showAdmin ? "flex" : "none";
       });
       window.parent.postMessage({ type: "TIKRAR_REQUEST_AUTH_STATE" }, window.location.origin);
 
