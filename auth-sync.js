@@ -17,6 +17,7 @@ import {
   serverTimestamp
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
+const ADMIN_EMAIL = "khadidja1886@gmail.com";
 const STORAGE_KEY = window.TIKRAR_STORAGE_KEY || "tikrar_fresh_start_v1_gmt";
 const EMAIL_LINK_KEY = "tikrar_email_for_signin";
 
@@ -39,6 +40,14 @@ const logoutBtn = document.getElementById("logoutBtn");
 let currentUser = null;
 let lastSyncedSnapshot = "";
 
+function isAdminAccount(user) {
+  return Boolean(
+    user &&
+    user.emailVerified &&
+    (user.email || "").toLowerCase() === ADMIN_EMAIL.toLowerCase()
+  );
+}
+
 function broadcastAuthState(user, statusText) {
   const win = frameEl?.contentWindow;
   if (!win) return;
@@ -47,6 +56,7 @@ function broadcastAuthState(user, statusText) {
       type: "TIKRAR_AUTH_STATE",
       signedIn: Boolean(user),
       email: user?.email || "",
+      isAdmin: isAdminAccount(user),
       status: statusText ?? statusEl?.textContent ?? ""
     },
     window.location.origin
@@ -125,6 +135,15 @@ async function pushToCloud(user, force = false) {
   } catch (e) {
     return;
   }
+
+  await setDoc(
+    doc(db, "users", user.uid),
+    {
+      email: user.email || "",
+      updatedAt: serverTimestamp()
+    },
+    { merge: true }
+  );
 
   const ref = doc(db, "users", user.uid, "progress", "state");
   await setDoc(
