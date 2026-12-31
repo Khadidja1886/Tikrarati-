@@ -1,0 +1,2526 @@
+<!DOCTYPE html>
+<!-- Tikrarati — نسخة مُصلحة: منطق الخطة، لوحة المديرة، المزامنة -->
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>برنامجي — تكرار</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --primary: #147a70;
+      --primary-dark: #0f5c54;
+      --primary-soft: rgba(20, 122, 112, 0.14);
+      --primary-glow: rgba(20, 122, 112, 0.24);
+      --bg-grad: linear-gradient(160deg, #f8f6f2 0%, #eef5f3 55%, #f6efe9 100%);
+      --card: rgba(255, 255, 255, 0.94);
+      --text: #1e293b;
+      --muted: #64748b;
+      --pill: #f1f5f4;
+      --danger: #cf4b4b;
+      --danger-soft: #fdecec;
+      --warn: #c47d17;
+      --warn-soft: #fef3c7;
+      --border: rgba(148, 163, 184, 0.24);
+      --nav-bg: rgba(255, 255, 255, 0.95);
+    }
+    body.dark {
+      --bg-grad: linear-gradient(160deg, #0f172a 0%, #111f24 60%, #181a24 100%);
+      --card: rgba(24, 33, 45, 0.92);
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --pill: rgba(255, 255, 255, 0.08);
+      --danger-soft: rgba(207, 75, 75, 0.2);
+      --warn-soft: rgba(196, 125, 23, 0.22);
+      --border: rgba(148, 163, 184, 0.18);
+      --nav-bg: rgba(20, 28, 39, 0.95);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "IBM Plex Sans Arabic", system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
+      background: var(--bg-grad);
+      min-height: 100vh;
+      color: var(--text);
+      padding: 14px 14px 98px;
+      max-width: 760px;
+      margin-inline: auto;
+    }
+    h1, h2, h3 { margin: 0 0 10px; font-weight: 700; }
+    .card {
+      background: var(--card);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 16px;
+      margin-bottom: 12px;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.05);
+    }
+    .row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    select, button, input[type="text"], input[type="number"] {
+      font-family: inherit;
+      font-size: 0.92rem;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      padding: 9px 13px;
+      background: var(--card);
+      color: var(--text);
+      transition: transform 0.15s ease, box-shadow 0.2s ease, background 0.2s ease;
+    }
+    input[type="text"]:focus, input[type="number"]:focus, select:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px var(--primary-soft);
+    }
+    button, select { cursor: pointer; }
+    button.primary {
+      background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+      color: #fff;
+      border: none;
+      font-weight: 700;
+      width: 100%;
+      padding: 15px;
+      font-size: 1.05rem;
+      box-shadow: 0 8px 20px var(--primary-glow);
+    }
+    button.primary:disabled {
+      background: #94a3b8;
+      box-shadow: none;
+      cursor: not-allowed;
+    }
+    button.warn {
+      background: var(--warn-soft);
+      color: var(--warn);
+      border: 1px solid rgba(196, 125, 23, 0.25);
+      font-weight: 600;
+    }
+    button.secondary { background: var(--pill); color: var(--text); font-weight: 600; }
+
+    .timer-box {
+      background: linear-gradient(135deg, #163236 0%, #23494d 100%);
+      color: #f8fafc;
+      border-radius: 16px;
+      padding: 12px 15px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+      font-variant-numeric: tabular-nums;
+    }
+    .timer-val {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: #8ce9dc;
+      direction: ltr;
+      background: rgba(255, 255, 255, 0.09);
+      padding: 3px 10px;
+      border-radius: 10px;
+    }
+
+    .warn-banner {
+      display: none;
+      margin-top: 10px;
+      padding: 10px 13px;
+      border-radius: 14px;
+      font-size: 0.87rem;
+      font-weight: 600;
+      background: var(--warn-soft);
+      color: var(--warn);
+      border: 1px solid rgba(196, 125, 23, 0.26);
+    }
+    .warn-banner.danger {
+      background: var(--danger-soft);
+      color: var(--danger);
+      border-color: rgba(207, 75, 75, 0.26);
+    }
+    .warn-banner.show { display: block; }
+
+    .pillar {
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 13px 14px;
+      margin-bottom: 10px;
+      background: var(--pill);
+    }
+    .pillar.disabled { opacity: 0.45; pointer-events: none; }
+    .pillar.hidden-pillar { display: none; }
+    .pillar h3 {
+      font-size: 0.96rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+    .task {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 5px 4px;
+      font-size: 0.91rem;
+      cursor: pointer;
+      border-radius: 10px;
+    }
+    .task input { width: 18px; height: 18px; accent-color: var(--primary); }
+
+    .counter-circle-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+      padding: 26px 8px;
+    }
+    .counter-big-btn {
+      width: 204px;
+      height: 204px;
+      border-radius: 999px;
+      background: radial-gradient(circle at 30% 25%, var(--primary) 0%, var(--primary-dark) 100%);
+      color: #fff;
+      border: 8px solid var(--primary-soft);
+      font-size: 2.55rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      box-shadow: 0 16px 34px var(--primary-glow);
+    }
+    .counter-big-btn:active { transform: scale(0.96); }
+
+    .calendar { display: grid; grid-template-columns: repeat(6, 1fr); gap: 7px; margin-top: 10px; }
+    .day-cell {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 9px 4px;
+      text-align: center;
+      font-size: 0.84rem;
+      background: var(--card);
+      font-weight: 500;
+    }
+    .day-cell.current {
+      border: 2px solid var(--primary);
+      font-weight: 700;
+      box-shadow: 0 0 0 3px var(--primary-soft);
+    }
+    .day-cell.done { background: var(--primary-soft); color: var(--primary); }
+    .day-cell.excuse { background: var(--warn-soft); color: var(--warn); }
+    .day-cell.missed { background: var(--danger-soft); color: var(--danger); }
+
+    .badge {
+      font-size: 0.78rem;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
+    .badge.danger { background: var(--danger-soft); color: var(--danger); }
+    .muted { color: var(--muted); font-size: 0.83rem; }
+    .confirm-box {
+      display: none;
+      margin-top: 12px;
+      padding: 13px;
+      border-radius: 16px;
+      background: var(--primary-soft);
+      border: 1px solid var(--border);
+    }
+    .confirm-box.show { display: block; }
+    .locked-banner {
+      display: none;
+      margin-bottom: 12px;
+      padding: 12px;
+      border-radius: 14px;
+      background: var(--primary-soft);
+      color: var(--primary);
+      font-weight: 700;
+      text-align: center;
+    }
+    .locked-banner.show { display: block; }
+
+    .archive-card {
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 16px;
+      margin-bottom: 12px;
+      background: var(--card);
+      box-shadow: 0 6px 18px rgba(15, 23, 42, 0.04);
+    }
+    .archive-card.excuse-card {
+      background: var(--warn-soft);
+      border-color: rgba(196, 125, 23, 0.35);
+    }
+    .archive-card.missed-card {
+      background: var(--danger-soft);
+      border-color: rgba(207, 75, 75, 0.35);
+    }
+    .archive-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      gap: 8px;
+    }
+    .archive-time {
+      font-size: 0.86rem;
+      font-weight: 600;
+      color: var(--muted);
+      direction: ltr;
+    }
+    .archive-icon-box {
+      width: 42px;
+      height: 42px;
+      border-radius: 14px;
+      background: var(--primary-soft);
+      color: var(--primary);
+      display: grid;
+      place-items: center;
+      font-size: 1.2rem;
+    }
+    .archive-grid {
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+      margin-bottom: 12px;
+    }
+    .archive-grid-row {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      border-bottom: 1px solid var(--border);
+    }
+    .archive-grid-row.cols-3 {
+      grid-template-columns: repeat(3, 1fr);
+      border-bottom: none;
+    }
+    .archive-cell {
+      padding: 10px 12px;
+      border-left: 1px solid var(--border);
+      text-align: center;
+    }
+    .archive-cell:last-child { border-left: none; }
+    .archive-cell .k { font-size: 0.78rem; color: var(--muted); }
+    .archive-cell .v { font-size: 1.05rem; font-weight: 700; margin-top: 2px; }
+    .archive-foot {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .details-btn {
+      background: var(--pill);
+      color: var(--primary);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 7px 16px;
+      font-weight: 700;
+      font-size: 0.86rem;
+    }
+
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.45);
+      backdrop-filter: blur(4px);
+      z-index: 100;
+      padding: 16px;
+      align-items: center;
+      justify-content: center;
+    }
+    .modal-backdrop.show { display: flex; }
+    .modal-box {
+      width: min(470px, 100%);
+      max-height: 88vh;
+      overflow-y: auto;
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 26px;
+      padding: 20px;
+      box-shadow: 0 20px 45px rgba(15, 23, 42, 0.25);
+    }
+    .reason-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin: 12px 0;
+    }
+    .reason-btn {
+      padding: 11px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: var(--pill);
+      font-weight: 600;
+    }
+    .reason-btn.active {
+      background: var(--primary-soft);
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    .tab-pane { display: none; }
+    .tab-pane.active { display: block; }
+    .bottom-nav {
+      position: fixed;
+      bottom: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(740px, calc(100% - 20px));
+      background: var(--nav-bg);
+      backdrop-filter: blur(14px);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      padding: 6px 4px;
+      z-index: 50;
+      box-shadow: 0 12px 28px rgba(15, 23, 42, 0.12);
+    }
+    .nav-btn {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      padding: 7px 2px;
+      border-radius: 15px;
+      font-size: 0.72rem;
+      font-weight: 600;
+    }
+    .nav-btn.active {
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
+    .nav-icon { font-size: 1.08rem; line-height: 1; }
+    .rules-box {
+      background: var(--pill);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 13px 16px;
+      margin-bottom: 14px;
+      font-size: 0.9rem;
+      line-height: 1.85;
+    }
+    .rules-box ul { margin: 0; padding-right: 18px; }
+    .setting-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 14px;
+      border-radius: 16px;
+      background: var(--pill);
+      border: 1px solid var(--border);
+      margin-bottom: 10px;
+    }
+    .toast {
+      position: fixed;
+      top: 16px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-80px);
+      background: #163236;
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      z-index: 200;
+      opacity: 0;
+      transition: transform 0.25s ease, opacity 0.25s ease;
+    }
+    .toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+
+    .admin-user-card {
+      border: 1px solid var(--border);
+      border-radius: 17px;
+      padding: 14px;
+      margin-bottom: 12px;
+      background: var(--card);
+    }
+    .admin-user-card h3 { margin-bottom: 5px; }
+    .admin-user-email {
+      direction: ltr;
+      text-align: right;
+      overflow-wrap: anywhere;
+      color: var(--muted);
+      font-size: 0.82rem;
+      margin-bottom: 12px;
+    }
+    .admin-progress {
+      height: 9px;
+      background: var(--pill);
+      border-radius: 20px;
+      overflow: hidden;
+      margin: 10px 0;
+    }
+    .admin-progress-fill {
+      height: 100%;
+      background: var(--primary);
+      border-radius: 20px;
+    }
+    .admin-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-top: 12px;
+    }
+    .admin-actions button { flex: 1; min-width: 105px; }
+    .admin-status { margin-top: 8px; display: inline-block; }
+
+    .admin-edit-section {
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 12px;
+      margin-bottom: 10px;
+      background: var(--pill);
+    }
+    .admin-edit-section-title {
+      font-weight: 700;
+      font-size: 0.9rem;
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .admin-range-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .admin-edit-input {
+      width: 100%;
+      padding: 10px 12px;
+      font-size: 0.94rem;
+      text-align: center;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: var(--card);
+      color: var(--text);
+      font-family: inherit;
+    }
+    .admin-smart-preview {
+      margin-top: 8px;
+      font-size: 0.82rem;
+      color: var(--primary);
+      font-weight: 600;
+      line-height: 1.6;
+    }
+    .admin-edit-error {
+      color: var(--danger);
+      font-size: 0.85rem;
+      margin: 8px 0 10px;
+      display: none;
+      font-weight: 600;
+    }
+
+    .admin-archive-item {
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 11px 12px;
+      margin-bottom: 8px;
+      background: var(--pill);
+      font-size: 0.88rem;
+      line-height: 1.75;
+      white-space: pre-line;
+    }
+
+    .admin-dialog-message {
+      font-size: 0.95rem;
+      line-height: 1.9;
+      white-space: pre-line;
+      margin: 14px 0 20px;
+      color: var(--text);
+    }
+    .admin-dialog-actions {
+      display: flex;
+      gap: 9px;
+      margin-top: 16px;
+    }
+    .admin-dialog-actions button { flex: 1; padding: 12px; }
+    .admin-dialog-confirm.danger {
+      background: var(--danger);
+      color: #fff;
+      box-shadow: none;
+    }
+    .admin-dialog-confirm.danger:disabled { opacity: 0.6; }
+  </style>
+</head>
+<body>
+
+  <div class="toast" id="toast"></div>
+
+  <!-- رأس مختصر -->
+  <div class="card" style="padding:13px 16px;">
+    <div class="row">
+      <div style="font-weight:700;font-size:1.06rem;">اليوم: <span id="dayNum">1</span></div>
+      <div class="row" style="gap:6px;">
+        <span class="badge danger" id="missedBadge">تفريط: 0 / 5</span>
+        <span class="badge" id="headerPagesBadge">0 / 604 ص</span>
+      </div>
+    </div>
+    <div class="warn-banner" id="missWarningBanner"></div>
+  </div>
+
+  <!-- 1. تبويب الخطة -->
+  <section class="tab-pane active" id="tab-plan">
+    <div class="card">
+      <div class="timer-box">
+        <span>الوقت المتبقي حتى 00:00 (GMT)</span>
+        <span class="timer-val" id="remainTimer">00:00:00</span>
+      </div>
+
+      <div class="locked-banner" id="lockedBanner">
+        تم إتمام خطة اليوم ✅ — لا يمكنك بدء خطة اليوم التالي قبل 00:00 بتوقيت غرينتش.
+      </div>
+
+      <div class="row" style="margin-bottom: 12px;">
+        <h2>خطة اليوم</h2>
+        <button class="warn" id="excuseBtn" type="button">أخذ عذر اليوم</button>
+      </div>
+
+      <div class="row" style="margin-bottom: 13px;" id="amountRow">
+        <label for="pageAmount" style="font-weight:500;">مقدار الحفظ اليومي:</label>
+        <select id="pageAmount">
+          <option value="0.5">0.5 صفحة</option>
+          <option value="1" selected>1 صفحة</option>
+          <option value="2">2 صفحة</option>
+          <option value="3">3 صفحات</option>
+          <option value="4">4 صفحات</option>
+          <option value="5">5 صفحات</option>
+          <option value="6">6 صفحات</option>
+        </select>
+      </div>
+
+      <div class="pillar" id="pillarHifz">
+        <h3>
+          <span>1. الحفظ</span>
+          <span class="badge" id="hifzRangeBadge">ص 0</span>
+        </h3>
+        <label class="task"><input type="checkbox" class="hifz-check" /> قراءة التفسير ×1</label>
+        <label class="task"><input type="checkbox" class="hifz-check" /> الاستماع لقارئ ×3</label>
+        <label class="task"><input type="checkbox" class="hifz-check" /> حفظ أولي بطريقتي</label>
+        <label class="task"><input type="checkbox" class="hifz-check" /> تسجيل صوتي ×3</label>
+        <label class="task"><input type="checkbox" class="hifz-check" /> تكرار الصفحة ×40</label>
+      </div>
+
+      <div class="pillar hidden-pillar" id="pillarYesterday">
+        <h3>
+          <span>2. تكرار الأمس ×5</span>
+          <span class="badge" id="yesterdayBadge">ص 0</span>
+        </h3>
+        <label class="task"><input type="checkbox" id="checkYesterday" /> تكرار مقدار حفظ الأمس ×5</label>
+      </div>
+
+      <div class="pillar hidden-pillar" id="pillarRabt">
+        <h3>
+          <span>3. الربط ×1</span>
+          <span class="badge" id="rabtBadge">لا يوجد</span>
+        </h3>
+        <label class="task"><input type="checkbox" id="checkRabt" /> إتمام ربط الصفحات</label>
+      </div>
+
+      <div class="pillar" id="pillarReview">
+        <h3>
+          <span>4. المراجعة (دورة 6 أيام)</span>
+          <span class="badge" id="reviewBadge">لا يوجد</span>
+        </h3>
+        <label class="task"><input type="checkbox" id="checkReview" /> إتمام مراجعة اليوم</label>
+      </div>
+
+      <button class="primary" id="completeBtn" type="button">✅ إتمام الخطة</button>
+      <div class="confirm-box" id="confirmBox">
+        <div style="font-weight:700;margin-bottom:8px;">هل تريد حقاً التأكيد؟</div>
+        <div class="row" style="justify-content:flex-start;">
+          <button class="primary" id="confirmYesBtn" type="button" style="width:auto;padding:8px 18px;">نعم، تأكيد</button>
+          <button class="secondary" id="confirmNoBtn" type="button">إلغاء</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="row">
+        <h2>تقويم الشهر (30 يوماً)</h2>
+        <span class="muted">أخضر: تم · أصفر: عذر · أحمر: تفريط</span>
+      </div>
+      <div class="calendar" id="calendarGrid"></div>
+    </div>
+  </section>
+
+  <!-- 2. تبويب العداد -->
+  <section class="tab-pane" id="tab-counter">
+    <div class="card">
+      <div class="row">
+        <h2>العداد</h2>
+        <button class="secondary" id="resetTapBtn" type="button">🔄 إعادة</button>
+      </div>
+      <div class="counter-circle-wrap">
+        <button class="counter-big-btn" id="tapCounterBtn" type="button">
+          <span id="tapCountVal">0</span>
+        </button>
+        <div class="muted">الحد الأقصى 500</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. تبويب الأرشيف -->
+  <section class="tab-pane" id="tab-archive">
+    <div id="archiveCardsContainer"></div>
+  </section>
+
+  <!-- 4. تبويب معلوماتك -->
+  <section class="tab-pane" id="tab-info">
+    <div class="card">
+      <h2>معلوماتك</h2>
+      <div style="margin-bottom:12px;">
+        <label for="fullNameInput" style="display:block;font-size:0.88rem;color:var(--muted);margin-bottom:6px;">الاسم واللقب</label>
+        <input id="fullNameInput" type="text" style="width:100%;" placeholder="اكتبي الاسم واللقب" />
+      </div>
+
+      <div class="rules-box">
+        <ul>
+          <li>لكِ الحق في <strong>6 تفريطات شهرياً</strong> (الحد الأقصى)؛ التفريط السادس يصفّر الحساب.</li>
+          <li>تكرار الأمس: ما حفظتِه أمس ×5، وإذا لم تحفظي أمس (عذر/تفريط) تُخفى الخانة.</li>
+          <li>الربط يشمل آخر 30 يوماً ما عدا حفظ الأمس.</li>
+          <li>المراجعة تشمل ما خرج من 30 يوماً وتُقسَّم على دورة 6 أيام.</li>
+          <li>العذر يُسقط الحفظ فقط، ولا يُسقط تكرار الأمس ولا الربط ولا المراجعة.</li>
+          <li>التوقيت معتمد على <strong>غرينتش (GMT)</strong>.</li>
+        </ul>
+      </div>
+
+      <div class="row">
+        <button class="secondary" id="exportBtn" type="button" style="flex:1;">تصدير نسخة احتياطية</button>
+        <button class="secondary" id="importBtn" type="button" style="flex:1;">استيراد نسخة احتياطية</button>
+        <input type="file" id="importFile" accept=".json,application/json" hidden />
+      </div>
+    </div>
+  </section>
+
+  <!-- 5. تبويب الإعدادات -->
+  <section class="tab-pane" id="tab-settings">
+    <div class="card">
+      <h2>الإعدادات</h2>
+      <div class="setting-row" style="display:block;">
+        <div style="font-weight:700;margin-bottom:6px;">المزامنة بين الأجهزة</div>
+        <div class="muted" id="cloudStatus" style="margin-bottom:10px;">جارٍ تهيئة الاتصال...</div>
+        <div class="muted" id="cloudAccount" style="margin-bottom:10px;"></div>
+        <div class="row" style="justify-content:flex-start;">
+          <button class="primary" id="googleSignInBtn" type="button" style="width:auto;padding:10px 16px;">الدخول بحساب Google</button>
+          <button class="secondary" id="googleSignOutBtn" type="button" style="display:none;">تسجيل الخروج</button>
+        </div>
+        <div class="muted" style="margin-top:10px;line-height:1.7;">
+          بعد تسجيل الدخول تُحفظ بيانات البرنامج في حسابك وتُستعاد على أجهزتك الأخرى.
+          عند أول دخول، إذا لم توجد نسخة سحابية، تُرفع بيانات هذا الجهاز.
+        </div>
+      </div>
+      <div class="setting-row">
+        <div>
+          <div style="font-weight:700;">الوضع الليلي</div>
+          <div class="muted">تعتيم مريح للعين أثناء القراءة</div>
+        </div>
+        <button class="secondary" id="darkModeBtn" type="button">تفعيل</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6. لوحة إدارة المشتركات -->
+  <section class="tab-pane" id="tab-admin" style="display:none;">
+    <div class="card">
+      <h2>إدارة المشتركات 👩‍💻</h2>
+      <p class="muted">لوحة التحكم الخاصة بمديرة برنامج تكرار.</p>
+
+      <div class="row">
+        <span class="badge" id="adminUsersCount">عدد الحسابات: 0</span>
+        <button class="secondary" id="refreshUsersBtn" type="button">
+          تحديث القائمة 🔄
+        </button>
+      </div>
+
+      <input
+        type="text"
+        id="adminSearch"
+        placeholder="ابحثي بالاسم أو البريد الإلكتروني..."
+        style="width:100%;margin-top:14px;"
+      />
+    </div>
+
+    <div id="adminUsersList">
+      <div class="card muted">جارٍ تحميل الحسابات...</div>
+    </div>
+  </section>
+
+  <!-- نافذة اختيار العذر -->
+  <div class="modal-backdrop" id="excuseModal">
+    <div class="modal-box">
+      <h3>ما هو عذر اليوم؟</h3>
+      <div class="reason-grid">
+        <button class="reason-btn active" type="button" data-reason="مرض">مرض</button>
+        <button class="reason-btn" type="button" data-reason="اختبارات">اختبارات</button>
+        <button class="reason-btn" type="button" data-reason="سفر">سفر</button>
+        <button class="reason-btn" type="button" data-reason="أخرى">أخرى</button>
+      </div>
+      <div id="otherReasonWrap" style="display:none;margin-bottom:12px;">
+        <input id="otherReasonInput" type="text" style="width:100%;" placeholder="اكتبي بالتحديد ماهو العذر..." />
+      </div>
+      <div class="row">
+        <button class="primary" id="saveExcuseBtn" type="button" style="flex:1;padding:11px;">حفظ العذر</button>
+        <button class="secondary" id="cancelExcuseBtn" type="button">إلغاء</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- نافذة تفاصيل السجل -->
+  <div class="modal-backdrop" id="detailModal">
+    <div class="modal-box">
+      <h3>تفاصيل اليوم</h3>
+      <div id="detailContent" style="line-height:1.9;margin-bottom:14px;"></div>
+      <button class="secondary" id="closeDetailBtn" type="button" style="width:100%;">إغلاق</button>
+    </div>
+  </div>
+
+  <!-- نافذة تعديل نصاب المشتركة الذكي -->
+  <div class="modal-backdrop" id="adminEditModal">
+    <div class="modal-box">
+      <h3>تعديل نصاب المشتركة الذكي</h3>
+
+      <div class="admin-edit-section">
+        <div class="admin-edit-section-title">
+          <span>1. الحفظ (الإجمالي)</span>
+          <span class="muted">0 – 604</span>
+        </div>
+        <input
+          type="number"
+          id="adminEditPages"
+          class="admin-edit-input"
+          min="0"
+          max="604"
+          step="0.5"
+          inputmode="decimal"
+          placeholder="إجمالي الصفحات المحفوظة"
+        />
+      </div>
+
+      <div class="admin-edit-section">
+        <div class="admin-edit-section-title">
+          <span>2. تكرار الأمس</span>
+          <span class="muted">يجب أن يكون أقل من الحفظ</span>
+        </div>
+        <div class="admin-range-grid">
+          <input type="number" id="adminYesterdayStart" class="admin-edit-input" min="0" max="603" step="0.5" placeholder="من" />
+          <input type="number" id="adminYesterdayEnd" class="admin-edit-input" min="0" max="603" step="0.5" placeholder="إلى" />
+        </div>
+      </div>
+
+      <div class="admin-edit-section">
+        <div class="admin-edit-section-title">
+          <span>3. بداية الربط</span>
+          <span class="muted">ينتهي تلقائيًا قبل تكرار الأمس</span>
+        </div>
+        <input type="number" id="adminRabtStart" class="admin-edit-input" min="1" max="604" step="1" placeholder="من (أقل من الحفظ)" />
+        <div class="admin-smart-preview" id="adminSmartPreview"></div>
+      </div>
+
+      <div class="admin-edit-error" id="adminEditError"></div>
+
+      <div class="row">
+        <button class="primary" id="adminEditSave" type="button" style="flex:1;padding:11px;">حفظ التعديل</button>
+        <button class="secondary" id="adminEditCancel" type="button">إلغاء</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- نافذة أرشيف المشتركة للمديرة -->
+  <div class="modal-backdrop" id="adminArchiveModal">
+    <div class="modal-box">
+      <h3 id="adminArchiveTitle">أرشيف المشتركة</h3>
+      <div id="adminArchiveList" style="margin:12px 0 16px;"></div>
+      <button class="secondary" id="adminArchiveClose" type="button" style="width:100%;">إغلاق</button>
+    </div>
+  </div>
+
+  <!-- نافذة تأكيد ونتائج عمليات الإدارة -->
+  <div class="modal-backdrop" id="adminDialogModal">
+    <div class="modal-box">
+      <h3 id="adminDialogTitle">تأكيد العملية</h3>
+      <div class="admin-dialog-message" id="adminDialogMessage"></div>
+      <div class="admin-dialog-actions">
+        <button class="primary admin-dialog-confirm" id="adminDialogConfirm" type="button">تأكيد</button>
+        <button class="secondary" id="adminDialogCancel" type="button">إلغاء</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- الشريط السفلي -->
+  <nav class="bottom-nav" aria-label="التنقل السفلي">
+    <button class="nav-btn active" data-tab="tab-plan" type="button">
+      <span class="nav-icon">📋</span>
+      <span>الخطة</span>
+    </button>
+    <button class="nav-btn" data-tab="tab-counter" type="button">
+      <span class="nav-icon">🔢</span>
+      <span>العداد</span>
+    </button>
+    <button class="nav-btn" data-tab="tab-archive" type="button">
+      <span class="nav-icon">🗂️</span>
+      <span>الأرشيف</span>
+    </button>
+    <button class="nav-btn" data-tab="tab-info" type="button">
+      <span class="nav-icon">👤</span>
+      <span>معلوماتك</span>
+    </button>
+    <button class="nav-btn" data-tab="tab-settings" type="button">
+      <span class="nav-icon">⚙️</span>
+      <span>الإعدادات</span>
+    </button>
+    <button class="nav-btn" id="adminNavBtn" data-tab="tab-admin" type="button" style="display:none;">
+      <span class="nav-icon">👩‍💻</span>
+      <span>الإدارة</span>
+    </button>
+  </nav>
+
+  <!-- ============================================================
+       الجزء الأساسي: منطق الخطة (أُعيد بناؤه وفق قواعد المشروع)
+       ============================================================ -->
+  <script>
+    (function () {
+      let KEY = "tikrar_zero_v1_gmt_pending";
+      const MAX_PAGES = 604;
+      const MAX_TAP = 500;
+      const MAX_MISSED_PER_MONTH = 6;   // الحد الأقصى للتفريط قبل التصفير
+      const VALID_AMOUNTS = [0.5, 1, 2, 3, 4, 5, 6];
+      const ADMIN_RABT_PROTECTION_MS = 30 * 24 * 60 * 60 * 1000;
+      const WINDOW_DAYS = 30;           // نافذة الربط بالأيام
+
+      let fallbackStorage = null;
+      let selectedReason = "مرض";
+      let toastTimer = null;
+
+      function showToast(msg) {
+        const el = document.getElementById("toast");
+        el.textContent = msg;
+        el.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.remove("show"), 2600);
+      }
+
+      function getUTCDayKey(d) {
+        const dt = d ? new Date(d) : new Date();
+        return (
+          dt.getUTCFullYear() + "-" +
+          String(dt.getUTCMonth() + 1).padStart(2, "0") + "-" +
+          String(dt.getUTCDate()).padStart(2, "0")
+        );
+      }
+
+      function formatNowUTCTime(d) {
+        const dt = d ? new Date(d) : new Date();
+        return (
+          String(dt.getUTCHours()).padStart(2, "0") + ":" +
+          String(dt.getUTCMinutes()).padStart(2, "0") + ":" +
+          String(dt.getUTCSeconds()).padStart(2, "0")
+        );
+      }
+
+      function getNextUTCMidnightMs(nowMs) {
+        const dt = new Date(nowMs);
+        return Date.UTC(dt.getUTCFullYear(), dt.getUTCMonth(), dt.getUTCDate() + 1, 0, 0, 0, 0);
+      }
+
+      function readStore() {
+        try { return window.localStorage.getItem(KEY); } catch (e) { return fallbackStorage; }
+      }
+      function writeStore(val) {
+        fallbackStorage = val;
+        try { window.localStorage.setItem(KEY, val); } catch (e) {}
+      }
+
+      function formatPageLabel(startP, endP, amount) {
+        const amt = Number(amount || 0);
+        if (amt === 1 || amt === 0) return String(startP);
+        return startP + " ← " + endP;
+      }
+
+      function buildBalancedSlices(startPool, endPool, days) {
+        const total = endPool - startPool + 1;
+        if (total <= 0) return [];
+        const slices = [];
+        let cursor = startPool;
+        let remPages = total;
+        for (let i = 0; i < days; i++) {
+          const remDays = days - i;
+          if (remPages <= 0) break;
+          const size = Math.max(1, Math.round(remPages / remDays));
+          const s = cursor;
+          const e = i === days - 1 ? endPool : Math.min(endPool, s + size - 1);
+          slices.push({ start: s, end: e });
+          cursor = e + 1;
+          remPages = endPool - cursor + 1;
+        }
+        return slices;
+      }
+
+      // ---- حالة افتراضية ----
+      function defaultState(nowMs) {
+        const t = typeof nowMs === "number" ? nowMs : Date.now();
+        return {
+          fullName: "",
+          darkMode: false,
+          startedAt: t,
+          globalDay: 1,
+          month: 1,
+          dayInMonth: 1,
+          activeDateKey: getUTCDayKey(t),
+          completedToday: false,
+          completed604AtDay: null,
+          tapCount: 0,
+          totalPages: 0,
+          initialRepeats: 0,
+          repeatCount: 0,
+          totalExcusesAll: 0,
+          totalMissedAll: 0,
+          lastHifzStart: 0,
+          lastHifzEnd: 0,
+          lastHifzAmount: 0,
+          lastHifzDateKey: "",
+          hasYesterdayHifz: false,
+          pendingHifzAmount: 1,
+          isExcuseToday: false,
+          excuseReasonToday: "",
+          missedThisMonth: 0,
+          excusesThisMonth: 0,
+          rabtStart: 1,
+          rabtEnd: 0,
+          reviewPoolStart: 1,
+          reviewPoolEnd: 0,
+          reviewCycleDay: 0,
+          reviewCycleSlices: [],
+          hifzLog: [],            // { day, dateKey, start, end, amount, adminAdded?, addedAt? }
+          adminRabtEntries: [],   // { start, end, addedAt, expiresAt }
+          monthCalendar: {},
+          archiveEntries: [],
+          adminSyncedAt: 0
+        };
+      }
+
+      // ---- تطبيع الحالة عند التحميل ----
+      function normalizeState(raw) {
+        if (!raw || typeof raw !== "object") return null;
+        const globalDay = Number(raw.globalDay);
+        const dayInMonth = Number(raw.dayInMonth);
+        const totalPages = Number(raw.totalPages);
+        if (!isFinite(globalDay) || globalDay < 1 ||
+            !isFinite(dayInMonth) || dayInMonth < 1 || dayInMonth > 30 ||
+            !isFinite(totalPages) || totalPages < 0) {
+          return null;
+        }
+        const pendingAmt = VALID_AMOUNTS.indexOf(Number(raw.pendingHifzAmount)) !== -1
+          ? Number(raw.pendingHifzAmount) : 1;
+        const poolStart = isFinite(Number(raw.reviewPoolStart)) ? Number(raw.reviewPoolStart) : 1;
+        const poolEnd   = isFinite(Number(raw.reviewPoolEnd))   ? Number(raw.reviewPoolEnd)   : 0;
+
+        // تطبيع سجل الحفظ: نضمن وجود dateKey
+        const hifzLog = Array.isArray(raw.hifzLog)
+          ? raw.hifzLog.filter(e =>
+              e && Number.isFinite(Number(e.start)) && Number.isFinite(Number(e.end))
+            ).map(e => ({
+              day: Number(e.day || 0),
+              dateKey: typeof e.dateKey === "string" && e.dateKey ? e.dateKey : "",
+              start: Number(e.start),
+              end: Number(e.end),
+              amount: Number(e.amount || 0),
+              adminAdded: e.adminAdded === true ? true : undefined,
+              addedAt: Number.isFinite(Number(e.addedAt)) ? Number(e.addedAt) : undefined
+            }))
+          : [];
+
+        return {
+          fullName: typeof raw.fullName === "string" ? raw.fullName : "",
+          darkMode: Boolean(raw.darkMode),
+          startedAt: isFinite(Number(raw.startedAt)) ? Number(raw.startedAt) : Date.now(),
+          globalDay: Math.floor(globalDay),
+          month: Math.max(1, Math.floor(Number(raw.month || 1))),
+          dayInMonth: Math.floor(dayInMonth),
+          activeDateKey: typeof raw.activeDateKey === "string" ? raw.activeDateKey : getUTCDayKey(),
+          completedToday: Boolean(raw.completedToday),
+          completed604AtDay: isFinite(Number(raw.completed604AtDay)) ? Number(raw.completed604AtDay) : null,
+          tapCount: Math.max(0, Math.min(MAX_TAP, Math.floor(Number(raw.tapCount || 0)))),
+          totalPages: Math.min(MAX_PAGES, Math.round(totalPages * 10) / 10),
+          initialRepeats: isFinite(Number(raw.initialRepeats)) ? Number(raw.initialRepeats) : 0,
+          repeatCount: isFinite(Number(raw.repeatCount)) ? Number(raw.repeatCount) : 0,
+          totalExcusesAll: isFinite(Number(raw.totalExcusesAll)) ? Number(raw.totalExcusesAll) : 0,
+          totalMissedAll: isFinite(Number(raw.totalMissedAll)) ? Number(raw.totalMissedAll) : 0,
+          lastHifzStart: isFinite(Number(raw.lastHifzStart)) ? Number(raw.lastHifzStart) : 0,
+          lastHifzEnd: isFinite(Number(raw.lastHifzEnd)) ? Number(raw.lastHifzEnd) : 0,
+          lastHifzAmount: isFinite(Number(raw.lastHifzAmount)) ? Number(raw.lastHifzAmount) : 0,
+          lastHifzDateKey: typeof raw.lastHifzDateKey === "string" ? raw.lastHifzDateKey : "",
+          hasYesterdayHifz: raw.hasYesterdayHifz !== undefined ? Boolean(raw.hasYesterdayHifz) : Number(raw.lastHifzAmount || 0) > 0,
+          pendingHifzAmount: pendingAmt,
+          isExcuseToday: Boolean(raw.isExcuseToday),
+          excuseReasonToday: typeof raw.excuseReasonToday === "string" ? raw.excuseReasonToday : "",
+          missedThisMonth: Math.max(0, Math.floor(Number(raw.missedThisMonth || 0))),
+          excusesThisMonth: Math.max(0, Math.floor(Number(raw.excusesThisMonth || 0))),
+          rabtStart: isFinite(Number(raw.rabtStart)) ? Number(raw.rabtStart) : 1,
+          rabtEnd: isFinite(Number(raw.rabtEnd)) ? Number(raw.rabtEnd) : 0,
+          reviewPoolStart: poolStart,
+          reviewPoolEnd: poolEnd,
+          reviewCycleDay: Math.max(0, Math.min(5, Math.floor(Number(raw.reviewCycleDay || 0)))),
+          reviewCycleSlices: Array.isArray(raw.reviewCycleSlices) ? raw.reviewCycleSlices : [],
+          hifzLog: hifzLog,
+          adminRabtEntries: Array.isArray(raw.adminRabtEntries)
+            ? raw.adminRabtEntries.filter(e =>
+                e &&
+                Number.isFinite(Number(e.start)) &&
+                Number.isFinite(Number(e.end)) &&
+                Number.isFinite(Number(e.addedAt)) &&
+                Number(e.start) >= 1 &&
+                Number(e.end) >= Number(e.start)
+              ).map(e => ({
+                start: Number(e.start),
+                end: Number(e.end),
+                addedAt: Number(e.addedAt),
+                expiresAt: Number.isFinite(Number(e.expiresAt))
+                  ? Number(e.expiresAt)
+                  : Number(e.addedAt) + ADMIN_RABT_PROTECTION_MS
+              }))
+            : [],
+          monthCalendar: raw.monthCalendar && typeof raw.monthCalendar === "object" ? raw.monthCalendar : {},
+          archiveEntries: Array.isArray(raw.archiveEntries) ? raw.archiveEntries.slice(0, 200) : [],
+          adminSyncedAt: isFinite(Number(raw.adminSyncedAt)) ? Number(raw.adminSyncedAt) : 0
+        };
+      }
+
+      function loadState() {
+        try {
+          const raw = readStore();
+          if (raw) {
+            const parsed = normalizeState(JSON.parse(raw));
+            if (parsed) return parsed;
+          }
+        } catch (e) {}
+        return defaultState(Date.now());
+      }
+
+      let state = defaultState(Date.now());
+
+      window.tikrarSetUserStorage = function (uid) {
+        if (!uid) {
+          KEY = "tikrar_zero_v1_gmt_pending";
+          state = defaultState(Date.now());
+          render();
+          return;
+        }
+        KEY = "tikrar_zero_v1_gmt_" + uid;
+        state = loadState();
+        checkMidnightRollover();
+        render();
+      };
+
+      function save() {
+        const snapshot = JSON.stringify(state);
+        writeStore(snapshot);
+        if (window.tikrarCloudSave) window.tikrarCloudSave(snapshot);
+      }
+
+      function applyTheme() {
+        document.body.classList.toggle("dark", Boolean(state.darkMode));
+        document.getElementById("darkModeBtn").textContent = state.darkMode ? "إيقاف" : "تفعيل";
+      }
+
+      // ---- الإضافات الإدارية النشطة ----
+      function getActiveAdminRabtEntries() {
+        const now = Date.now();
+        return (state.adminRabtEntries || []).filter(e => {
+          const addedAt = Number(e.addedAt);
+          const expiresAt = Number(e.expiresAt || (addedAt + ADMIN_RABT_PROTECTION_MS));
+          return Number.isFinite(addedAt) && Number.isFinite(expiresAt) &&
+                 now >= addedAt && now < expiresAt &&
+                 Number(e.start) >= 1 && Number(e.end) >= Number(e.start);
+        });
+      }
+      function getActiveAdminRabtStart() {
+        const entries = getActiveAdminRabtEntries();
+        if (!entries.length) return null;
+        return Math.min(...entries.map(e => Number(e.start)));
+      }
+
+      // ---- حساب فرق الأيام بين تاريخين (باليوم UTC) ----
+      function daysBetweenUTC(keyA, keyB) {
+        if (!keyA || !keyB) return null;
+        const a = new Date(keyA + "T00:00:00Z").getTime();
+        const b = new Date(keyB + "T00:00:00Z").getTime();
+        if (!isFinite(a) || !isFinite(b)) return null;
+        return Math.round((b - a) / 86400000);
+      }
+
+      // ---- نافذة الربط ----
+      // الربط = كل صفحة محفوظة قبل "أمس" وضمن آخر 30 يوماً.
+      // نستخدم hifzLog وتواريخه الفعلية، وليس رقم اليوم وحده.
+      function getRabtRange() {
+        if (state.totalPages <= 0) return null;
+
+        const todayKey = state.activeDateKey;
+        const activeAdmin = getActiveAdminRabtEntries();
+
+        // 1) الصفحات العادية المحفوظة داخل النافذة (آخر 30 يوماً) واستثناء الأمس
+        let minStart = Infinity;
+        let maxEnd = -Infinity;
+
+        (state.hifzLog || []).forEach(entry => {
+          if (entry.adminAdded === true) return;
+          if (!entry.dateKey) return;
+          const diff = daysBetweenUTC(entry.dateKey, todayKey);
+          if (diff === null) return;
+
+          // استثناء: الأمس (فرق = 1) لا يدخل الربط (يظهر في تكرار الأمس)
+          if (diff === 1) return;
+          // استثناء: اليوم (فرق = 0) لا يدخل الربط بعد
+          if (diff === 0) return;
+          // نافذة 30 يوماً: الفرق من 2 إلى 30
+          if (diff < 2 || diff > WINDOW_DAYS) return;
+
+          if (Number(entry.start) < minStart) minStart = Number(entry.start);
+          if (Number(entry.end)   > maxEnd)   maxEnd   = Number(entry.end);
+        });
+
+        // 2) الإضافات الإدارية النشطة (حماية مستقلة، تدخل الربط مباشرة)
+        activeAdmin.forEach(e => {
+          if (Number(e.start) < minStart) minStart = Number(e.start);
+          if (Number(e.end)   > maxEnd)   maxEnd   = Number(e.end);
+        });
+
+        if (!isFinite(minStart) || !isFinite(maxEnd) || maxEnd < minStart) return null;
+
+        return {
+          start: Math.max(1, Math.floor(minStart)),
+          end: Math.min(Math.ceil(maxEnd), state.totalPages)
+        };
+      }
+
+      // ---- المراجعة: ما خرج من نافذة 30 يوماً، مقسّم على 6 أيام ----
+      function getReviewSlice() {
+        // النطاق يُحدَّث عند إتمام كل دورة (advanceReviewCycleAfterCompletion)
+        if (state.reviewPoolEnd < state.reviewPoolStart || state.reviewPoolEnd <= 0) return null;
+        if (!state.reviewCycleSlices || !state.reviewCycleSlices.length) {
+          state.reviewCycleSlices = buildBalancedSlices(state.reviewPoolStart, state.reviewPoolEnd, 6);
+        }
+        if (!state.reviewCycleSlices.length)
+                return null;
+      }
+      return state.reviewCycleSlices[Math.min(state.reviewCycleDay, state.reviewCycleSlices.length - 1)];
+    }
+
+    // ---- تحديث نطاق المراجعة بعد إتمام دورة 6 أيام ----
+    function advanceReviewCycleAfterCompletion() {
+      if (state.totalPages >= MAX_PAGES) {
+        // عند إتمام 604: المراجعة تدور على المصحف كله
+        state.reviewPoolStart = 1;
+        state.reviewPoolEnd = MAX_PAGES;
+        state.reviewCycleDay = 0;
+        state.reviewCycleSlices = buildBalancedSlices(1, MAX_PAGES, 6);
+        state.rabtStart = MAX_PAGES;
+        state.rabtEnd = MAX_PAGES;
+        return;
+      }
+
+      // الصفحات التي خرجت من نافذة 30 يوماً = ما قبل بداية الربط الحالي
+      const rabt = getRabtRange();
+      const protectedStart = getActiveAdminRabtStart();
+
+      // نطاق المراجعة الجديد = من 1 إلى (بداية الربط - 1)، مع احترام الحماية الإدارية
+      let newReviewEnd = rabt ? Math.floor(rabt.start) - 1 : Math.floor(state.totalPages) - 1;
+      if (protectedStart !== null) {
+        newReviewEnd = Math.min(newReviewEnd, Math.floor(protectedStart) - 1);
+      }
+      newReviewEnd = Math.max(0, newReviewEnd);
+
+      if (newReviewEnd >= 1) {
+        const prevStart = state.reviewPoolStart;
+        const prevEnd   = state.reviewPoolEnd;
+
+        // لا نعيد تقسيم ما كان مقسّمًا سابقًا؛ فقط نُضيف الجديد في النهاية
+        if (newReviewEnd > prevEnd || prevEnd < prevStart) {
+          state.reviewPoolStart = 1;
+          state.reviewPoolEnd = newReviewEnd;
+          state.reviewCycleSlices = buildBalancedSlices(1, newReviewEnd, 6);
+        }
+      }
+      state.reviewCycleDay = 0;
+    }
+
+    function resetCheckboxes() {
+      document.querySelectorAll('input[type="checkbox"]').forEach(cb => { cb.checked = false; });
+    }
+
+    function recordArchiveEntry(type, pageText, sectionText, repeats, reason) {
+      const rabt = getRabtRange();
+      const rev = getReviewSlice();
+      state.archiveEntries.unshift({
+        dateKey: state.activeDateKey,
+        time: formatNowUTCTime(),
+        day: state.dayInMonth,
+        type: type,
+        pageText: pageText,
+        sectionText: sectionText,
+        repeats: repeats,
+        rabtText: rabt ? (rabt.start + " إلى " + rabt.end) : "لا يوجد",
+        reviewText: rev ? (rev.start + " إلى " + rev.end) : "لا يوجد",
+        reason: reason || ""
+      });
+      if (state.archiveEntries.length > 200) state.archiveEntries.length = 200;
+    }
+
+    // ---- انتقال اليوم ----
+    // القاعدة: العذر يُسقط الحفظ فقط. لا يمسح تكرار الأمس إن وُجد حفظ فعلي بالأمس.
+    function advanceDay(nextDateKey, wasHifzDone) {
+      // 1) تسجيل حالة اليوم الحالي في التقويم (إن لم تُسجَّل بعد)
+      //    يتم ذلك قبل الانتقال، لأن dayInMonth سيتغير
+      //    (التسجيل يتم عادةً عند confirmYesBtn، وهنا احتياط)
+
+      // 2) تقدّم اليوم
+      state.globalDay += 1;
+      state.dayInMonth += 1;
+      state.activeDateKey = nextDateKey;
+      state.completedToday = false;
+
+      // 3) تصفير حالة "عذر اليوم" (لأنه أصبح يومًا جديدًا)
+      state.isExcuseToday = false;
+      state.excuseReasonToday = "";
+
+      // 4) هل يوجد حفظ فعلي بالأمس (اليوم الذي انتقلنا منه)؟
+      //    إذا كان wasHifzDone = true، نحتفظ بحفظ الأمس ليظهر في "تكرار الأمس".
+      //    إذا كان false (عذر أو تفريط)، نخفي "تكرار الأمس" ونمسح آخر حفظ.
+      state.hasYesterdayHifz = Boolean(wasHifzDone && state.lastHifzAmount > 0);
+      if (!state.hasYesterdayHifz) {
+        state.lastHifzStart = 0;
+        state.lastHifzEnd = 0;
+        state.lastHifzAmount = 0;
+        state.lastHifzDateKey = "";
+      }
+
+      // 5) انتقال الشهر
+      if (state.dayInMonth > 30) {
+        state.dayInMonth = 1;
+        state.month += 1;
+        state.missedThisMonth = 0;
+        state.excusesThisMonth = 0;
+        state.monthCalendar = {};
+      }
+    }
+
+    // ---- فحص منتصف الليل (GMT) وانتقال اليوم ----
+    function checkMidnightRollover() {
+      const now = Date.now();
+      const todayKey = getUTCDayKey(now);
+
+      if (state.activeDateKey === todayKey) return false;
+
+      // اليوم السابق انتهى دون إتمام
+      if (!state.completedToday) {
+        state.missedThisMonth += 1;
+        state.totalMissedAll += 1;
+
+        // تسجيل التفريط في تقويم الشهر (قبل أي انتقال)
+        state.monthCalendar[state.dayInMonth] = "missed";
+
+        recordArchiveEntry(
+          "missed",
+          String(state.totalPages),
+          "تفريط",
+          0,
+          "تفريط يومي"
+        );
+
+        // إذا بلغ 6 تفريطات: تصفير الحساب بالكامل
+        if (state.missedThisMonth >= MAX_MISSED_PER_MONTH) {
+          const nameKeep = state.fullName;
+          const darkKeep = state.darkMode;
+
+          state = defaultState(now);
+          state.fullName = nameKeep;
+          state.darkMode = darkKeep;
+
+          save();
+          return true;
+        }
+
+        // التفريط لا يمسح hifzLog (الربط يحتاجه)
+        // لكن "تكرار الأمس" يُخفى لأن اليوم السابق لم يُحفظ فيه
+        state.hasYesterdayHifz = false;
+        state.lastHifzStart = 0;
+        state.lastHifzEnd = 0;
+        state.lastHifzAmount = 0;
+        state.lastHifzDateKey = "";
+
+        advanceDay(todayKey, false);
+        save();
+        return true;
+      }
+
+      // اليوم السابق أُتمّ
+      const wasHifzDone =
+        state.lastHifzDateKey === state.activeDateKey &&
+        state.lastHifzAmount > 0;
+
+      advanceDay(todayKey, wasHifzDone);
+      save();
+      return true;
+    }
+
+    function pad2(n) { return n < 10 ? "0" + n : String(n); }
+    function updateTimer() {
+      if (checkMidnightRollover()) render();
+      const now = Date.now();
+      const rem = Math.max(0, getNextUTCMidnightMs(now) - now);
+      const sec = Math.floor(rem / 1000);
+      document.getElementById("remainTimer").textContent =
+        pad2(Math.floor(sec / 3600)) + ":" +
+        pad2(Math.floor((sec % 3600) / 60)) + ":" +
+        pad2(sec % 60);
+    }
+
+    function renderCalendar() {
+      const grid = document.getElementById("calendarGrid");
+      grid.innerHTML = "";
+      for (let d = 1; d <= 30; d++) {
+        const cell = document.createElement("div");
+        cell.className = "day-cell";
+        if (d === state.dayInMonth) cell.className += " current";
+        const st = state.monthCalendar[d];
+        let icon = "";
+        if (st === "done")   { cell.className += " done";   icon = " ✓"; }
+        else if (st === "excuse") { cell.className += " excuse"; icon = " •"; }
+        else if (st === "missed") { cell.className += " missed"; icon = " ×"; }
+        cell.textContent = d + icon;
+        grid.appendChild(cell);
+      }
+    }
+
+    function renderArchive() {
+      const container = document.getElementById("archiveCardsContainer");
+      container.innerHTML = "";
+      if (!state.archiveEntries.length) {
+        container.innerHTML = '<div class="card muted">لا توجد سجلات في الأرشيف بعد.</div>';
+        return;
+      }
+      state.archiveEntries.forEach(function (entry, idx) {
+        const card = document.createElement("div");
+        card.className = "archive-card" +
+          (entry.type === "excuse" ? " excuse-card" :
+           entry.type === "missed" ? " missed-card" : "");
+        const statusText = entry.type === "excuse"
+          ? ("عذر: " + (entry.reason || "محدد"))
+          : entry.type === "missed" ? "تفريط" : "تم تأكيد إتمام البرنامج";
+
+        card.innerHTML =
+          '<div class="archive-head">' +
+            '<span class="archive-time">' + entry.time + ' ' + entry.dateKey + ' GMT</span>' +
+            '<span class="archive-icon-box">' +
+              (entry.type === "excuse" ? "🟡" : entry.type === "missed" ? "❌" : "📖") +
+            '</span>' +
+          '</div>' +
+          '<div class="archive-grid">' +
+            '<div class="archive-grid-row">' +
+              '<div class="archive-cell"><div class="k">رقم الصفحة</div><div class="v">' + entry.pageText + '</div></div>' +
+              '<div class="archive-cell"><div class="k">التكرارات</div><div class="v">' + entry.repeats + '</div></div>' +
+            '</div>' +
+            '<div class="archive-grid-row cols-3">' +
+              '<div class="archive-cell"><div class="k">اليوم</div><div class="v">' + entry.day + '</div></div>' +
+              '<div class="archive-cell"><div class="k">القسم</div><div class="v">' + entry.sectionText + '</div></div>' +
+              '<div class="archive-cell"><div class="k">الربط</div><div class="v">' + entry.rabtText + '</div></div>' +
+            '</div>' +
+          '</div>' +
+          '<div class="archive-foot">' +
+            '<span style="font-weight:700;font-size:0.9rem;">✓ ' + statusText + '</span>' +
+            '<button class="details-btn" type="button" data-idx="' + idx + '">تفاصيل ‹</button>' +
+          '</div>';
+        container.appendChild(card);
+      });
+
+      container.querySelectorAll(".details-btn").forEach(function (btn) {
+        btn.onclick = function () {
+          const e = state.archiveEntries[Number(btn.getAttribute("data-idx"))];
+          if (!e) return;
+          document.getElementById("detailContent").innerHTML =
+            "<div><strong>التاريخ:</strong> " + e.dateKey + " — " + e.time + " GMT</div>" +
+            "<div><strong>اليوم:</strong> " + e.day + "</div>" +
+            "<div><strong>الصفحة:</strong> " + e.pageText + "</div>" +
+            "<div><strong>التكرارات:</strong> " + e.repeats + "</div>" +
+            "<div><strong>الربط:</strong> " + e.rabtText + "</div>" +
+            "<div><strong>المراجعة:</strong> " + e.reviewText + "</div>" +
+            (e.reason ? "<div><strong>سبب العذر:</strong> " + e.reason + "</div>" : "");
+          document.getElementById("detailModal").classList.add("show");
+        };
+      });
+    }
+
+    function render() {
+      applyTheme();
+      const rabt = getRabtRange();
+      const rev = getReviewSlice();
+      const hifzDone = state.totalPages >= MAX_PAGES;
+
+      document.getElementById("dayNum").textContent = state.dayInMonth;
+      document.getElementById("missedBadge").textContent = "تفريط: " + state.missedThisMonth + " / " + MAX_MISSED_PER_MONTH;
+      document.getElementById("headerPagesBadge").textContent = state.totalPages + " / 604 ص";
+
+      const warnBanner = document.getElementById("missWarningBanner");
+      const daysLeftInMonth = Math.max(0, 30 - state.dayInMonth);
+      if (state.missedThisMonth >= MAX_MISSED_PER_MONTH - 1) {
+        warnBanner.className = "warn-banner danger show";
+        warnBanner.textContent = "تحذير: وصلتِ إلى " + state.missedThisMonth + "/" + MAX_MISSED_PER_MONTH + " تفريطات (متبقي " + daysLeftInMonth + " يوم).";
+      } else if (state.missedThisMonth >= MAX_MISSED_PER_MONTH - 2) {
+        warnBanner.className = "warn-banner show";
+        warnBanner.textContent = "تنبيه: لديكِ " + state.missedThisMonth + "/" + MAX_MISSED_PER_MONTH + " تفريطات هذا الشهر (متبقي " + daysLeftInMonth + " يوم).";
+      } else {
+        warnBanner.className = "warn-banner";
+      }
+
+      const sel = document.getElementById("pageAmount");
+      sel.value = String(state.pendingHifzAmount);
+      const remainingTo604 = Math.max(0, Math.round((MAX_PAGES - state.totalPages) * 10) / 10);
+      const effAmt = Math.min(state.pendingHifzAmount, remainingTo604);
+      const endP = Math.round((state.totalPages + effAmt) * 10) / 10;
+
+      document.getElementById("hifzRangeBadge").textContent = hifzDone
+        ? "مكتمل 604"
+        : ("ص " + formatPageLabel(state.totalPages, endP, effAmt));
+      document.getElementById("yesterdayBadge").textContent =
+        "ص " + formatPageLabel(state.lastHifzStart, state.lastHifzEnd, state.lastHifzAmount);
+      document.getElementById("rabtBadge").textContent = rabt
+        ? ("ص " + rabt.start + " ← " + rabt.end)
+        : "لا يوجد";
+      document.getElementById("reviewBadge").textContent = rev
+        ? ("ص " + rev.start + " ← " + rev.end)
+        : "لا يوجد";
+
+      const locked = state.completedToday;
+      document.getElementById("lockedBanner").className = locked ? "locked-banner show" : "locked-banner";
+      document.getElementById("completeBtn").disabled = locked;
+      document.getElementById("excuseBtn").disabled = locked;
+      sel.disabled = locked || hifzDone;
+
+      const pillarHifz = document.getElementById("pillarHifz");
+      const amountRow = document.getElementById("amountRow");
+      const excuseBtn = document.getElementById("excuseBtn");
+      if (hifzDone || (state.isExcuseToday && !locked) || locked) {
+        pillarHifz.className = "pillar disabled";
+        amountRow.style.opacity = "0.45";
+      } else {
+        pillarHifz.className = "pillar";
+        amountRow.style.opacity = "1";
+      }
+      excuseBtn.textContent = state.isExcuseToday
+        ? ("عذر: " + (state.excuseReasonToday || "محدد"))
+        : "أخذ عذر اليوم";
+
+      const showYesterday = state.hasYesterdayHifz && state.lastHifzAmount > 0;
+      document.getElementById("pillarYesterday").className = showYesterday
+        ? (locked ? "pillar disabled" : "pillar")
+        : "pillar hidden-pillar";
+      document.getElementById("pillarRabt").className = rabt
+        ? (locked ? "pillar disabled" : "pillar")
+        : "pillar hidden-pillar";
+      document.getElementById("pillarReview").className = locked
+        ? "pillar disabled"
+        : "pillar";
+
+      document.getElementById("tapCountVal").textContent = state.tapCount;
+      if (document.activeElement !== document.getElementById("fullNameInput")) {
+        document.getElementById("fullNameInput").value = state.fullName;
+      }
+
+      renderCalendar();
+      renderArchive();
+      updateTimer();
+    }
+
+    // ---- التنقل بين التبويبات ----
+    document.querySelectorAll(".nav-btn").forEach(function (btn) {
+      btn.onclick = function () {
+        const targetId = btn.getAttribute("data-tab");
+        document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
+        document.querySelectorAll(".tab-pane").forEach(p => p.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById(targetId).classList.add("active");
+      };
+    });
+
+    // ---- العذر ----
+    const excuseModal = document.getElementById("excuseModal");
+    document.getElementById("excuseBtn").onclick = function () {
+      if (state.completedToday) return;
+      if (state.isExcuseToday) {
+        state.isExcuseToday = false;
+        state.excuseReasonToday = "";
+        save();
+        render();
+        return;
+      }
+      document.getElementById("otherReasonInput").value = "";
+      excuseModal.classList.add("show");
+    };
+    document.querySelectorAll(".reason-btn").forEach(function (btn) {
+      btn.onclick = function () {
+        document.querySelectorAll(".reason-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        selectedReason = btn.getAttribute("data-reason");
+        document.getElementById("otherReasonWrap").style.display =
+          selectedReason === "أخرى" ? "block" : "none";
+      };
+    });
+    document.getElementById("cancelExcuseBtn").onclick = () => excuseModal.classList.remove("show");
+    document.getElementById("saveExcuseBtn").onclick = function () {
+      const customText = document.getElementById("otherReasonInput").value.trim();
+      const reason = selectedReason === "أخرى" ? (customText || "أخرى") : selectedReason;
+      state.isExcuseToday = true;
+      state.excuseReasonToday = reason;
+      document.getElementById("otherReasonInput").value = "";
+      excuseModal.classList.remove("show");
+      save();
+      render();
+    };
+
+    // ---- الوضع الليلي ----
+    document.getElementById("darkModeBtn").onclick = function () {
+      state.darkMode = !state.darkMode;
+      save();
+      applyTheme();
+    };
+    document.getElementById("closeDetailBtn").onclick =
+      () => document.getElementById("detailModal").classList.remove("show");
+
+    // ---- الاسم والعداد ----
+    document.getElementById("fullNameInput").oninput = e => {
+      state.fullName = e.target.value;
+      save();
+    };
+    document.getElementById("tapCounterBtn").onclick = function () {
+      if (state.tapCount < MAX_TAP) {
+        state.tapCount += 1;
+        state.repeatCount += 1;
+        save();
+        render();
+      }
+    };
+    document.getElementById("resetTapBtn").onclick = function () {
+      state.tapCount = 0;
+      save();
+      render();
+    };
+
+    // ---- مقدار الحفظ ----
+    document.getElementById("pageAmount").onchange = function (e) {
+      if (state.completedToday || state.totalPages >= MAX_PAGES) return;
+      const val = parseFloat(e.target.value);
+      if (VALID_AMOUNTS.indexOf(val) !== -1) {
+        state.pendingHifzAmount = val;
+        save();
+        render();
+      }
+    };
+
+    // ---- تأكيد الإتمام ----
+    document.getElementById("completeBtn").onclick = () =>
+      document.getElementById("confirmBox").classList.add("show");
+    document.getElementById("confirmNoBtn").onclick = () =>
+      document.getElementById("confirmBox").classList.remove("show");
+
+    document.getElementById("confirmYesBtn").onclick = function () {
+      if (state.completedToday) return;
+      document.getElementById("confirmBox").classList.remove("show");
+
+      const yesterdayRep = state.hasYesterdayHifz
+        ? Math.round(state.lastHifzAmount * 5 * 10) / 10
+        : 0;
+
+      if (state.isExcuseToday) {
+        // عذر: لا حفظ، لكن تُحتسب تكرارات الأمس إن وُجدت
+        state.repeatCount += yesterdayRep;
+        state.monthCalendar[state.dayInMonth] = "excuse";
+        state.excusesThisMonth += 1;
+        state.totalExcusesAll += 1;
+        recordArchiveEntry(
+          "excuse",
+          String(state.totalPages),
+          "عذر",
+          yesterdayRep,
+          state.excuseReasonToday || "عذر"
+        );
+        state.isExcuseToday = false;
+        state.excuseReasonToday = "";
+        // لا نمسح hasYesterdayHifz هنا: العذر يُسقط الحفظ فقط.
+        // لكن بعد إتمام اليوم، "تكرار الأمس" لليوم التالي سيعتمد على وجود حفظ فعلي اليوم (لا يوجد).
+      } else if (state.totalPages >= MAX_PAGES) {
+        // إتمام 604: لا حفظ جديد، نُقدّم دورة المراجعة
+        state.repeatCount += yesterdayRep;
+        state.monthCalendar[state.dayInMonth] = "done";
+        recordArchiveEntry("done", String(MAX_PAGES), "مراجعة", yesterdayRep, "");
+        // لا نمسح hasYesterdayHifz هنا (سيُدار عند advanceDay)
+        if (state.reviewCycleDay >= 5) {
+          advanceReviewCycleAfterCompletion();
+        } else {
+          state.reviewCycleDay += 1;
+        }
+      } else {
+        // حفظ جديد
+        const remaining = Math.max(0, Math.round((MAX_PAGES - state.totalPages) * 10) / 10);
+        const amt = Math.min(state.pendingHifzAmount, remaining);
+        const startP = state.totalPages;
+        const endP = Math.round((startP + amt) * 10) / 10;
+        const dayRepeats = Math.round((amt * 40 + yesterdayRep) * 10) / 10;
+
+        state.totalPages = endP;
+        if (endP >= MAX_PAGES && state.completed604AtDay === null) {
+          state.completed604AtDay = state.globalDay;
+        }
+        state.repeatCount += dayRepeats;
+
+        state.lastHifzStart = startP;
+        state.lastHifzEnd = endP;
+        state.lastHifzAmount = amt;
+        state.lastHifzDateKey = state.activeDateKey;
+
+        // نُسجّل الحفظ في hifzLog مع تاريخه الفعلي (يحتاجه الربط)
+        state.hifzLog.push({
+          day: state.globalDay,
+          dateKey: state.activeDateKey,
+          start: startP,
+          end: endP,
+          amount: amt
+        });
+
+        state.monthCalendar[state.dayInMonth] = "done";
+        recordArchiveEntry(
+          "done",
+          formatPageLabel(startP, endP, amt),
+          amt === 1 ? "صفحة واحدة" : (amt + " ص"),
+          dayRepeats,
+          ""
+        );
+
+        // تقدّم دورة المراجعة
+        if (state.reviewCycleSlices.length) {
+          if (state.reviewCycleDay >= 5) {
+            advanceReviewCycleAfterCompletion();
+          } else {
+            state.reviewCycleDay += 1;
+          }
+        }
+      }
+
+      state.completedToday = true;
+      resetCheckboxes();
+      save();
+      render();
+      showToast("تم حفظ خطة اليوم ✅");
+    };
+
+    // ---- التصدير والاستيراد ----
+    document.getElementById("exportBtn").onclick = function () {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "tikrar-d" + state.dayInMonth + ".json";
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("تم تصدير النسخة الاحتياطية");
+    };
+
+    const importInput = document.getElementById("importFile");
+    document.getElementById("importBtn").onclick = () => {
+      importInput.value = "";
+      importInput.click();
+    };
+    importInput.onchange = function (e) {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function () {
+        try {
+          const parsed = normalizeState(JSON.parse(String(reader.result || "")));
+          if (!parsed) { showToast("ملف النسخة الاحتياطية غير صالح"); return; }
+          state = parsed;
+          resetCheckboxes();
+          save();
+          render();
+          showToast("تم استيراد النسخة بنجاح");
+        } catch (err) {
+          showToast("تعذّر قراءة الملف");
+        }
+      };
+      reader.readAsText(file);
+    };
+
+    // ---- الجسر مع Firebase ----
+    window.tikrarGetLocalState = () => JSON.stringify(state);
+    window.tikrarApplyCloudState = function (raw) {
+      try {
+        const parsed = normalizeState(JSON.parse(raw));
+        if (!parsed) throw new Error("invalid cloud state");
+        state = parsed;
+        writeStore(JSON.stringify(state));
+        resetCheckboxes();
+        render();
+        return true;
+      } catch (e) { return false; }
+    };
+
+    checkMidnightRollover();
+    writeStore(JSON.stringify(state));
+    render();
+    setInterval(updateTimer, 1000);
+  })();
+</script>
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+    import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+    import { getFirestore, doc, getDoc, setDoc, getDocs, updateDoc, deleteDoc, collection, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyDoxI2ghQSuq70asLZ2IgcBd2SX2wgfkn8",
+      authDomain: "tikrarati.firebaseapp.com",
+      projectId: "tikrarati",
+      storageBucket: "tikrarati.firebasestorage.app",
+      messagingSenderId: "689133280589",
+      appId: "1:689133280589:web:95dc1891c53bf55b5f6b04",
+      measurementId: "G-2GLN95ELW6"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+    const provider = new GoogleAuthProvider();
+    const ADMIN_UID = "ZyZd4dfHPbRHeP568PPTGjCMipo2";
+    const ADMIN_RABT_PROTECTION_MS = 30 * 24 * 60 * 60 * 1000;
+
+    const statusEl = document.getElementById("cloudStatus");
+    const accountEl = document.getElementById("cloudAccount");
+    const loginBtn = document.getElementById("googleSignInBtn");
+    const logoutBtn = document.getElementById("googleSignOutBtn");
+    const adminNavBtn = document.getElementById("adminNavBtn");
+    const adminSection = document.getElementById("tab-admin");
+    const adminList = document.getElementById("adminUsersList");
+    const adminCount = document.getElementById("adminUsersCount");
+    const adminSearch = document.getElementById("adminSearch");
+    const refreshBtn = document.getElementById("refreshUsersBtn");
+
+    let currentUser = null;
+    let cloudReady = false;
+    let saveTimer = null;
+    let usersCache = [];
+    let unsubscribeUserDoc = null;
+    let lastAppliedAdminSyncAt = 0;
+
+    function status(message) { if (statusEl) statusEl.textContent = message; }
+    function isAdmin() { return Boolean(currentUser && currentUser.uid === ADMIN_UID); }
+
+    function updateAdminAccess(user) {
+      const allowed = Boolean(user && user.uid === ADMIN_UID);
+      adminNavBtn.style.display = allowed ? "flex" : "none";
+      adminSection.style.display = allowed ? "" : "none";
+      if (!allowed && adminNavBtn.classList.contains("active")) {
+        document.querySelector('[data-tab="tab-plan"]')?.click();
+      }
+    }
+
+    // ---- الحفظ السحابي ----
+    async function writeCloud(snapshot, user) {
+      if (!user || !cloudReady) return;
+
+      try {
+        const data = JSON.parse(snapshot);
+
+        // لا تسمح بكتابة حالة أقدم من آخر تعديل إداري (حماية من الكتابة القديمة)
+        const localSync = Number(data.adminSyncedAt || 0);
+        if (localSync < lastAppliedAdminSyncAt) {
+          return;
+        }
+
+        await setDoc(doc(db, "users", user.uid), {
+          state: data,
+          email: user.email || "",
+          displayName: user.displayName || "",
+          updatedAt: serverTimestamp()
+        }, { merge: true });
+
+        status("متصل — تمت مزامنة بياناتك مع حساب Google.");
+      } catch (error) {
+        console.error("Cloud save failed:", error);
+        status("تعذّر الحفظ السحابي. بياناتك المحلية ما زالت محفوظة.");
+      }
+    }
+
+    window.tikrarCloudSave = function (snapshot) {
+      if (!currentUser || !cloudReady) return;
+      const user = currentUser;
+      clearTimeout(saveTimer);
+      saveTimer = setTimeout(() => {
+        if (currentUser && currentUser.uid === user.uid && cloudReady) {
+          writeCloud(snapshot, user);
+        }
+      }, 650);
+    };
+
+    loginBtn.addEventListener("click", async () => {
+      loginBtn.disabled = true;
+      status("جارٍ فتح نافذة تسجيل الدخول...");
+      try {
+        await signInWithPopup(auth, provider);
+      } catch (error) {
+        console.error(error);
+        status(error.code === "auth/unauthorized-domain"
+          ? "هذا النطاق غير مصرح به في Firebase."
+          : "لم يكتمل تسجيل الدخول. حاولي مجددًا.");
+      } finally {
+        loginBtn.disabled = false;
+      }
+    });
+
+    logoutBtn.addEventListener("click", async () => {
+      try {
+        clearTimeout(saveTimer);
+        saveTimer = null;
+        if (unsubscribeUserDoc) { unsubscribeUserDoc(); unsubscribeUserDoc = null; }
+        await signOut(auth);
+      } catch (error) {
+        console.error(error);
+        status("تعذّر تسجيل الخروج.");
+      }
+    });
+
+    function makeElement(tag, className, text) {
+      const el = document.createElement(tag);
+      if (className) el.className = className;
+      if (text !== undefined) el.textContent = text;
+      return el;
+    }
+
+    // ---- نافذة تأكيد/إشعار الإدارة ----
+    const adminDialog = document.getElementById("adminDialogModal");
+    const adminDialogTitle = document.getElementById("adminDialogTitle");
+    const adminDialogMessage = document.getElementById("adminDialogMessage");
+    const adminDialogConfirm = document.getElementById("adminDialogConfirm");
+    const adminDialogCancel = document.getElementById("adminDialogCancel");
+
+    function showAdminDialog(options = {}) {
+      return new Promise(resolve => {
+        adminDialogTitle.textContent = options.title || "تأكيد العملية";
+        adminDialogMessage.textContent = options.message || "";
+        adminDialogConfirm.textContent = options.confirmText || "تأكيد";
+        adminDialogCancel.textContent = options.cancelText || "إلغاء";
+        adminDialogConfirm.className = "primary admin-dialog-confirm" + (options.danger ? " danger" : "");
+        adminDialogCancel.style.display = options.notice ? "none" : "";
+        adminDialog.classList.add("show");
+        let finished = false;
+        function close(result) {
+          if (finished) return;
+          finished = true;
+          adminDialog.classList.remove("show");
+          adminDialogConfirm.onclick = null;
+          adminDialogCancel.onclick = null;
+          adminDialog.onclick = null;
+          resolve(result);
+        }
+        adminDialogConfirm.onclick = () => close(true);
+        adminDialogCancel.onclick = () => close(false);
+        adminDialog.onclick = event => {
+          if (event.target === adminDialog && !options.notice) close(false);
+        };
+      });
+    }
+
+    async function showAdminNotice(message, title = "النتيجة") {
+      await showAdminDialog({ title, message, confirmText: "حسنًا", notice: true });
+    }
+
+    function adminBuildBalancedSlices(startPool, endPool, days) {
+      const total = endPool - startPool + 1;
+      if (total <= 0) return [];
+      const slices = [];
+      let cursor = startPool;
+      let remaining = total;
+      for (let i = 0; i < days; i++) {
+        const remainingDays = days - i;
+        if (remaining <= 0) break;
+        const size = Math.max(1, Math.round(remaining / remainingDays));
+        const start = cursor;
+        const end = i === days - 1 ? endPool : Math.min(endPool, start + size - 1);
+        slices.push({ start, end });
+        cursor = end + 1;
+        remaining = endPool - cursor + 1;
+      }
+      return slices;
+    }
+
+    // ---- تصفير التقدم (نظيف، بلا بيانات تجريبية) ----
+    function resetProgressState(oldState) {
+      const state = { ...oldState };
+      state.totalPages = 0;
+      state.globalDay = 1;
+      state.month = 1;
+      state.dayInMonth = 1;
+      state.activeDateKey = new Date().toISOString().slice(0, 10);
+      state.completedToday = false;
+      state.completed604AtDay = null;
+      state.tapCount = 0;
+      state.initialRepeats = 0;
+      state.repeatCount = 0;
+      state.totalExcusesAll = 0;
+      state.totalMissedAll = 0;
+      state.lastHifzStart = 0;
+      state.lastHifzEnd = 0;
+      state.lastHifzAmount = 0;
+      state.lastHifzDateKey = "";
+      state.hasYesterdayHifz = false;
+      state.pendingHifzAmount = 1;
+      state.isExcuseToday = false;
+      state.excuseReasonToday = "";
+      state.missedThisMonth = 0;
+      state.excusesThisMonth = 0;
+      state.rabtStart = 1;
+      state.rabtEnd = 0;
+      state.reviewPoolStart = 1;
+      state.reviewPoolEnd = 0;
+      state.reviewCycleDay = 0;
+      state.reviewCycleSlices = [];
+      state.hifzLog = [];
+      state.adminRabtEntries = [];
+      state.monthCalendar = {};
+      state.archiveEntries = [];
+      state.adminSyncedAt = Date.now();
+      state.startedAt = Date.now();
+      return state;
+    }
+
+    // ---- أرشيف الطالبة (للمديرة) ----
+    function openAdminArchive(user, name) {
+      const modal = document.getElementById("adminArchiveModal");
+      const titleEl = document.getElementById("adminArchiveTitle");
+      const listEl = document.getElementById("adminArchiveList");
+
+      const st = user.state || {};
+      const entries = Array.isArray(st.archiveEntries) ? st.archiveEntries : [];
+      const logs = Array.isArray(st.hifzLog) ? st.hifzLog : [];
+      const calendar = st.monthCalendar || {};
+
+      titleEl.textContent = "أرشيف: " + name;
+      listEl.replaceChildren();
+
+      if (entries.length > 0) {
+        entries.slice(0, 50).forEach(entry => {
+          const item = makeElement("div", "admin-archive-item");
+          const typeLabel =
+            entry.type === "excuse" ? "عذر: " + (entry.reason || "محدد")
+            : entry.type === "missed" ? "تفريط"
+            : "تم";
+          item.textContent =
+            "اليوم " + (entry.day || "-") +
+            " — " + (entry.dateKey || "") +
+            " " + (entry.time || "") + " GMT\n" +
+            "الحالة: " + typeLabel +
+            " | الصفحة: " + (entry.pageText || "-") +
+            " | التكرارات: " + (entry.repeats ?? 0) +
+            "\nالربط: " + (entry.rabtText || "لا يوجد") +
+            " | المراجعة: " + (entry.reviewText || "لا يوجد");
+          listEl.appendChild(item);
+        });
+      } else if (logs.length > 0) {
+        logs.slice().reverse().slice(0, 50).forEach(log => {
+          const item = makeElement("div", "admin-archive-item");
+          item.textContent =
+            "اليوم " + (log.day || "-") +
+            (log.adminAdded ? " — إضافة إدارية" : " — حفظ") +
+            "\nمن ص " + (log.start ?? 0) +
+            " إلى ص " + (log.end ?? 0) +
+            " | المقدار: " + (log.amount ?? 0);
+          listEl.appendChild(item);
+        });
+      } else {
+        const calendarEntries = Object.entries(calendar);
+        if (calendarEntries.length > 0) {
+          calendarEntries
+            .sort((a, b) => Number(a[0]) - Number(b[0]))
+            .forEach(([day, value]) => {
+              const label =
+                value === "done" ? "تم الإنجاز"
+                : value === "excuse" ? "عذر"
+                : value === "missed" ? "تفريط"
+                : String(value);
+              listEl.appendChild(
+                makeElement("div", "admin-archive-item", "اليوم " + day + ": " + label)
+              );
+            });
+        } else {
+          listEl.appendChild(
+            makeElement("div", "muted", "لا توجد سجلات محفوظة لهذا الحساب.")
+          );
+        }
+      }
+
+      modal.classList.add("show");
+      document.getElementById("adminArchiveClose").onclick = () => {
+        modal.classList.remove("show");
+      };
+    }
+
+    // ---- تحميل قائمة الطالبات ----
+    async function loadAdminUsers() {
+      if (!isAdmin()) return;
+      adminList.textContent = "جارٍ تحميل الحسابات...";
+      try {
+        const snapshot = await getDocs(collection(db, "users"));
+        usersCache = [];
+        snapshot.forEach(item => usersCache.push({ uid: item.id, ...item.data() }));
+        adminCount.textContent = "عدد الحسابات: " + usersCache.length;
+        renderAdminUsers();
+      } catch (error) {
+        console.error(error);
+        adminList.textContent = "تعذّر تحميل الحسابات. تحققي من قواعد Firestore.";
+      }
+    }
+
+    function renderAdminUsers() {
+      adminList.replaceChildren();
+      const query = (adminSearch.value || "").trim().toLowerCase();
+      const filtered = usersCache.filter(user => {
+        const name = (user.displayName || user.state?.fullName || "").toLowerCase();
+        const email = (user.email || "").toLowerCase();
+        return name.includes(query) || email.includes(query);
+      });
+
+      if (!filtered.length) {
+        adminList.appendChild(makeElement("div", "card muted", "لا توجد حسابات مطابقة."));
+        return;
+      }
+
+      filtered.forEach(user => {
+        const state = user.state || {};
+        const pages = Math.max(0, Math.min(604, Number(state.totalPages) || 0));
+        const name = state.fullName || user.displayName || "لم يُدخل الاسم بعد";
+        const email = user.email || "لا يوجد بريد مسجل";
+        const suspended = user.status === "suspended";
+
+        const card = makeElement("div", "admin-user-card");
+        card.appendChild(makeElement("h3", "", name));
+        card.appendChild(makeElement("div", "admin-user-email", email));
+        card.appendChild(makeElement("div", "muted", "التقدم: " + pages + " من 604 صفحة"));
+
+        const progress = makeElement("div", "admin-progress");
+        const fill = makeElement("div", "admin-progress-fill");
+        fill.style.width = (pages / 604 * 100) + "%";
+        progress.appendChild(fill);
+        card.appendChild(progress);
+
+        card.appendChild(makeElement(
+          "span",
+          suspended ? "badge danger admin-status" : "badge admin-status",
+          suspended ? "الحساب موقوف" : "الحساب نشط"
+        ));
+
+        if (user.uid === ADMIN_UID) {
+          card.appendChild(makeElement("div", "muted", "هذا حساب المديرة."));
+          adminList.appendChild(card);
+          return;
+        }
+
+        const actions = makeElement("div", "admin-actions");
+
+        // عرض الأرشيف
+        const archiveBtn = makeElement("button", "secondary", "عرض الأرشيف");
+        archiveBtn.type = "button";
+        archiveBtn.onclick = () => openAdminArchive(user, name);
+
+        // تعديل التقدم (مُصلَح: يعتمد على user.state الحقيقية)
+        const editBtn = makeElement("button", "secondary", "تعديل التقدم");
+        editBtn.type = "button";
+        editBtn.onclick = () => {
+          const modal = document.getElementById("adminEditModal");
+          const pagesInput = document.getElementById("adminEditPages");
+          const yStartInput = document.getElementById("adminYesterdayStart");
+          const yEndInput = document.getElementById("adminYesterdayEnd");
+          const rStartInput = document.getElementById("adminRabtStart");
+          const previewEl = document.getElementById("adminSmartPreview");
+          const errorBox = document.getElementById("adminEditError");
+
+          // نعرض بيانات الطالبة الحقيقية
+          pagesInput.value = pages;
+          yStartInput.value = state.hasYesterdayHifz && state.lastHifzAmount > 0 ? state.lastHifzStart : "";
+          yEndInput.value = state.hasYesterdayHifz && state.lastHifzAmount > 0 ? state.lastHifzEnd : "";
+          rStartInput.value = (Number(state.rabtEnd) >= Number(state.rabtStart) && Number(state.rabtEnd) > 0)
+            ? state.rabtStart : "";
+
+          const updatePreview = () => {
+            const h = Number(pagesInput.value);
+            const ys = yStartInput.value.trim() === "" ? null : Number(yStartInput.value);
+            const ye = yEndInput.value.trim() === "" ? null : Number(yEndInput.value);
+            const rs = rStartInput.value.trim() === "" ? null : Number(rStartInput.value);
+            if (!Number.isFinite(h) || h <= 0) { previewEl.textContent = ""; return; }
+            const rEnd = (ye !== null && Number.isFinite(ye)) ? Math.floor(ye - 1) : Math.floor(h - 1);
+            const rStart = (rs !== null && Number.isFinite(rs)) ? Math.floor(rs) : null;
+            const revEnd = rStart !== null ? Math.max(0, rStart - 1) : 0;
+            const parts = [];
+            if (rStart !== null && rEnd >= rStart) parts.push("الربط التلقائي: " + rStart + " ← " + rEnd);
+            if (revEnd >= 1) parts.push("المراجعة التلقائية (6 أيام): 1 ← " + revEnd);
+            if (ys !== null && ye !== null && ye >= h) parts.push("⚠️ تكرار الأمس يجب أن يكون أقل من الحفظ");
+            previewEl.textContent = parts.join(" | ");
+          };
+
+          pagesInput.oninput = yStartInput.oninput = yEndInput.oninput = rStartInput.oninput = updatePreview;
+          updatePreview();
+
+          errorBox.style.display = "none";
+          modal.classList.add("show");
+          pagesInput.focus();
+
+          const saveButton = document.getElementById("adminEditSave");
+          const cancelButton = document.getElementById("adminEditCancel");
+
+          saveButton.onclick = async () => {
+            const rawPages = pagesInput.value.trim();
+            const hifzPages = Number(rawPages);
+            if (rawPages === "" || !Number.isFinite(hifzPages) || hifzPages < 0 || hifzPages > 604) {
+              errorBox.textContent = "أدخلي إجمالي حفظ صحيح بين 0 و604.";
+              errorBox.style.display = "block";
+              return;
+            }
+
+            const ySStr = yStartInput.value.trim();
+            const yEStr = yEndInput.value.trim();
+            let yRange = null;
+            if (ySStr !== "" || yEStr !== "") {
+              if (ySStr === "" || yEStr === "") {
+                errorBox.textContent = "أدخلي حدي (من وإلى) معًا لتكرار الأمس أو اتركيهما فارغين.";
+                errorBox.style.display = "block";
+                return;
+              }
+              const ys = Number(ySStr);
+              const ye = Number(yEStr);
+              if (!Number.isFinite(ys) || !Number.isFinite(ye) || ys < 0 || ye < ys || ye >= hifzPages) {
+                errorBox.textContent = "تكرار الأمس يجب أن يكون أقل من عدد صفحات الحفظ (" + hifzPages + ").";
+                errorBox.style.display = "block";
+                return;
+              }
+              yRange = { start: ys, end: ye };
+            }
+
+            const rSStr = rStartInput.value.trim();
+            let rStart = null;
+            if (rSStr !== "") {
+              rStart = Math.floor(Number(rSStr));
+              if (!Number.isFinite(rStart) || rStart < 1 || rStart >= hifzPages) {
+                errorBox.textContent = "بداية الربط يجب أن تكون بين 1 وأقل من الحفظ (" + hifzPages + ").";
+                errorBox.style.display = "block";
+                return;
+              }
+            }
+
+            const rounded = Math.round(hifzPages * 10) / 10;
+            const now = Date.now();
+
+            saveButton.disabled = true;
+            saveButton.textContent = "جارٍ الحفظ...";
+
+            try {
+              // ⚠️ الإصلاح الجوهري: نبني الحالة الجديدة من user.state (بيانات الطالبة الحقيقية)
+              const baseState = (user.state && typeof user.state === "object")
+                ? JSON.parse(JSON.stringify(user.state))
+                : {};
+
+              const newState = baseState;
+              newState.totalPages = rounded;
+              newState.hifzLog = Array.isArray(newState.hifzLog) ? newState.hifzLog : [];
+              // لا نمسح adminRabtEntries السابقة
+              newState.adminRabtEntries = Array.isArray(newState.adminRabtEntries) ? newState.adminRabtEntries : [];
+
+              if (yRange) {
+                newState.lastHifzStart = yRange.start;
+                newState.lastHifzEnd = yRange.end;
+                newState.lastHifzAmount = Math.max(0.5, Math.round((yRange.end - yRange.start) * 10) / 10);
+                newState.hasYesterdayHifz = true;
+              } else {
+                newState.lastHifzStart = 0;
+                newState.lastHifzEnd = 0;
+                newState.lastHifzAmount = 0;
+                newState.hasYesterdayHifz = false;
+              }
+
+              if (rStart !== null) {
+                const computedRabtEnd = yRange
+                  ? Math.floor(yRange.start - 1)
+                  : Math.floor(rounded - 1);
+
+                if (computedRabtEnd >= rStart) {
+                  newState.rabtStart = rStart;
+                  newState.rabtEnd = computedRabtEnd;
+
+                  // إضافة إدارية جديدة بحماية مستقلة (لا تمدد حماية سابقة)
+                  newState.adminRabtEntries.push({
+                    start: rStart,
+                    end: computedRabtEnd,
+                    addedAt: now,
+                    expiresAt: now + ADMIN_RABT_PROTECTION_MS
+                  });
+                  newState.hifzLog.push({
+                    day: newState.globalDay || 1,
+                    dateKey: newState.activeDateKey || new Date().toISOString().slice(0, 10),
+                    start: rStart,
+                    end: computedRabtEnd,
+                    amount: Math.max(1, computedRabtEnd - rStart + 1),
+                    adminAdded: true,
+                    addedAt: now
+                  });
+                } else {
+                  newState.rabtStart = 1;
+                  newState.rabtEnd = 0;
+                }
+
+                const revEnd = Math.max(0, rStart - 1);
+                if (revEnd >= 1) {
+                  newState.reviewPoolStart = 1;
+                  newState.reviewPoolEnd = revEnd;
+                  newState.reviewCycleDay = 0;
+                  newState.reviewCycleSlices = adminBuildBalancedSlices(1, revEnd, 6);
+                } else {
+                  newState.reviewPoolStart = 1;
+                  newState.reviewPoolEnd = 0;
+                  newState.reviewCycleDay = 0;
+                  newState.reviewCycleSlices = [];
+                }
+              } else {
+                newState.rabtStart = 1;
+                newState.rabtEnd = 0;
+                newState.reviewPoolStart = 1;
+                newState.reviewPoolEnd = 0;
+                newState.reviewCycleDay = 0;
+                newState.reviewCycleSlices = [];
+              }
+
+              newState.completed604AtDay = rounded >= 604
+                ? (newState.completed604AtDay || newState.globalDay || 1)
+                : null;
+              newState.adminSyncedAt = Date.now();
+
+              await updateDoc(doc(db, "users", user.uid), {
+                state: newState,
+                updatedAt: serverTimestamp()
+              });
+
+              modal.classList.remove("show");
+              await showAdminNotice("تم تحديث نصاب المشتركة وحساب الربط والمراجعة تلقائيًا.");
+              await loadAdminUsers();
+            } catch (error) {
+              console.error(error);
+              errorBox.textContent = "تعذّر تعديل التقدم. حاولي مجددًا.";
+              errorBox.style.display = "block";
+            } finally {
+              saveButton.disabled = false;
+              saveButton.textContent = "حفظ التعديل";
+            }
+          };
+
+          cancelButton.onclick = () => modal.classList.remove("show");
+        };
+
+        // تصفير التقدم
+        const resetBtn = makeElement("button", "warn", "تصفير التقدم");
+        resetBtn.type = "button";
+        resetBtn.onclick = async () => {
+          const confirmed = await showAdminDialog({
+            title: "تصفير التقدم",
+            message: "هل أنت متأكدة من تصفير تقدم هذه المشتركة؟\nسيتم حذف سجل تقدمها وأرشيفها.",
+            confirmText: "نعم، صفّري التقدم",
+            danger: true
+          });
+          if (!confirmed) return;
+          try {
+            await updateDoc(doc(db, "users", user.uid), {
+              state: resetProgressState(state),
+              updatedAt: serverTimestamp()
+            });
+            await showAdminNotice("تم تصفير تقدم المشتركة بنجاح.");
+            await loadAdminUsers();
+          } catch (error) {
+            console.error(error);
+            await showAdminNotice("تعذّر تصفير التقدم. حاولي مجددًا.", "حدث خطأ");
+          }
+        };
+
+        // إيقاف / إعادة تفعيل
+        const suspendBtn = makeElement("button", "warn", suspended ? "إعادة التفعيل" : "إيقاف الحساب");
+        suspendBtn.type = "button";
+        suspendBtn.onclick = async () => {
+          const newStatus = suspended ? "active" : "suspended";
+          const confirmed = await showAdminDialog({
+            title: suspended ? "إعادة تفعيل الحساب" : "إيقاف الحساب",
+            message: suspended
+              ? "هل تريدين إعادة تفعيل هذا الحساب؟"
+              : "هل تريدين إيقاف هذا الحساب ومنع استخدام بياناته؟",
+            confirmText: suspended ? "إعادة التفعيل" : "إيقاف الحساب",
+            danger: !suspended
+          });
+          if (!confirmed) return;
+          try {
+            await updateDoc(doc(db, "users", user.uid), {
+              status: newStatus,
+              updatedAt: serverTimestamp()
+            });
+            await showAdminNotice(suspended
+              ? "تمت إعادة تفعيل الحساب بنجاح."
+              : "تم إيقاف الحساب بنجاح.");
+            await loadAdminUsers();
+          } catch (error) {
+            console.error(error);
+            await showAdminNotice("تعذّر تغيير حالة الحساب. حاولي مجددًا.", "حدث خطأ");
+          }
+        };
+
+        // حذف البيانات (من Firestore فقط، وليس حساب Google)
+        const deleteBtn = makeElement("button", "warn", "حذف البيانات");
+        deleteBtn.type = "button";
+        deleteBtn.onclick = async () => {
+          const confirmed = await showAdminDialog({
+            title: "حذف بيانات الحساب",
+            message: "تحذير: سيتم حذف بيانات هذه المشتركة من قاعدة البيانات.\nلن يتم حذف حساب Google نفسه.\nهل تريدين المتابعة؟",
+            confirmText: "نعم، احذفي البيانات",
+            danger: true
+          });
+          if (!confirmed) return;
+          try {
+            await deleteDoc(doc(db, "users", user.uid));
+            await showAdminNotice("تم حذف بيانات الحساب من قاعدة البيانات.");
+            await loadAdminUsers();
+          } catch (error) {
+            console.error(error);
+            await showAdminNotice("تعذّر حذف البيانات. حاولي مجددًا.", "حدث خطأ");
+          }
+        };
+
+        actions.appendChild(archiveBtn);
+        actions.appendChild(editBtn);
+        actions.appendChild(resetBtn);
+        actions.appendChild(suspendBtn);
+        actions.appendChild(deleteBtn);
+        card.appendChild(actions);
+        adminList.appendChild(card);
+      });
+    }
+
+    refreshBtn.addEventListener("click", loadAdminUsers);
+    adminSearch.addEventListener("input", renderAdminUsers);
+    adminNavBtn.addEventListener("click", () => { if (isAdmin()) loadAdminUsers(); });
+
+    // ---- مراقبة حالة الدخول ----
+    onAuthStateChanged(auth, async user => {
+      currentUser = user;
+      cloudReady = false;
+      clearTimeout(saveTimer);
+      saveTimer = null;
+      if (unsubscribeUserDoc) { unsubscribeUserDoc(); unsubscribeUserDoc = null; }
+      updateAdminAccess(user);
+
+      if (!user) {
+        window.tikrarSetUserStorage(null);
+        accountEl.textContent = "";
+        loginBtn.style.display = "";
+        logoutBtn.style.display = "none";
+        status("سجّلي الدخول بحساب Google للوصول إلى تقدمك.");
+        return;
+      }
+
+      loginBtn.style.display = "none";
+      logoutBtn.style.display = "";
+      accountEl.textContent = "الحساب: " + (user.email || "");
+      status("جارٍ تحميل بيانات حسابك...");
+
+      try {
+        window.tikrarSetUserStorage(user.uid);
+        const ref = doc(db, "users", user.uid);
+        const snap = await getDoc(ref);
+        if (!auth.currentUser || auth.currentUser.uid !== user.uid) return;
+
+        if (snap.exists()) {
+          const accountData = snap.data();
+          if (accountData.status === "suspended") {
+            status("تم إيقاف حسابك من طرف إدارة برنامج تكرار. يرجى التواصل مع المديرة.");
+            cloudReady = false;
+            return;
+          }
+          if (accountData.state) {
+            const ok = window.tikrarApplyCloudState(JSON.stringify(accountData.state));
+            if (!ok) throw new Error("Invalid cloud data");
+            lastAppliedAdminSyncAt = Number(accountData.state.adminSyncedAt || 0);
+          }
+          await setDoc(ref, {
+            email: user.email || "",
+            displayName: user.displayName || "",
+            updatedAt: serverTimestamp()
+          }, { merge: true });
+          status("تم استرجاع تقدمك السابق بنجاح ✅");
+        } else {
+          const initialState = window.tikrarGetLocalState();
+          await setDoc(ref, {
+            state: JSON.parse(initialState),
+            email: user.email || "",
+            displayName: user.displayName || "",
+            status: "active",
+            createdAt: serverTimestamp(),
+            updatedAt: serverTimestamp()
+          });
+          status("مرحبًا بكِ! تم إنشاء حسابك الخاص ✅");
+        }
+
+        if (auth.currentUser && auth.currentUser.uid === user.uid) {
+          cloudReady = true;
+
+          // الاستماع الحيّ لتعديلات المديرة
+          unsubscribeUserDoc = onSnapshot(ref, docSnap => {
+            if (!docSnap.exists()) return;
+            const d = docSnap.data();
+
+            if (d.status === "suspended") {
+              clearTimeout(saveTimer);
+              saveTimer = null;
+              cloudReady = false;
+              status("تم إيقاف حسابك من طرف إدارة برنامج تكرار.");
+              return;
+            }
+
+            const syncAt = Number(d.state?.adminSyncedAt || 0);
+
+            if (d.state && syncAt > lastAppliedAdminSyncAt) {
+              // إلغاء أي حفظ قديم مؤجل قبل تطبيق التعديل
+              clearTimeout(saveTimer);
+              saveTimer = null;
+
+              const wasReady = cloudReady;
+              cloudReady = false;
+
+              const applied = window.tikrarApplyCloudState(JSON.stringify(d.state));
+
+              if (applied) {
+                lastAppliedAdminSyncAt = syncAt;
+                status("تم تحديث نصابك من الإدارة ✅");
+              }
+
+              cloudReady = wasReady;
+            }
+          });
+
+          if (user.uid === ADMIN_UID) loadAdminUsers();
+        }
+      } catch (error) {
+        console.error("Account loading failed:", error);
+        cloudReady = false;
+        status("تعذّر تحميل البيانات. تحققي من الاتصال وقواعد Firestore.");
+      }
+    });
+  </script>
+</body>
+</html>
