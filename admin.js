@@ -155,6 +155,10 @@ async function loadUsersList() {
   if (archiveBoxEl) archiveBoxEl.innerHTML = "";
 
   try {
+    if (auth.currentUser) {
+      await auth.currentUser.getIdToken(true);
+    }
+
     const usersSnap = await getDocs(collection(db, "users"));
     const users = [];
 
