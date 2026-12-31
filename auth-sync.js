@@ -26,6 +26,8 @@ const db = getFirestore(app);
 const googleProvider = new GoogleAuthProvider();
 
 const frameEl = document.getElementById("tikrarFrame");
+const authModal = document.getElementById("authModal");
+const closeAuthModalBtn = document.getElementById("closeAuthModalBtn");
 const statusEl = document.getElementById("syncStatus");
 const userBadgeEl = document.getElementById("userBadge");
 const emailInput = document.getElementById("emailInput");
@@ -37,8 +39,32 @@ const logoutBtn = document.getElementById("logoutBtn");
 let currentUser = null;
 let lastSyncedSnapshot = "";
 
+function broadcastAuthState(user, statusText) {
+  const win = frameEl?.contentWindow;
+  if (!win) return;
+  win.postMessage(
+    {
+      type: "TIKRAR_AUTH_STATE",
+      signedIn: Boolean(user),
+      email: user?.email || "",
+      status: statusText ?? statusEl?.textContent ?? ""
+    },
+    window.location.origin
+  );
+}
+
 function setStatus(text) {
   if (statusEl) statusEl.textContent = text;
+  broadcastAuthState(currentUser, text);
+}
+
+function setAuthModalOpen(open) {
+  if (!authModal) return;
+  authModal.classList.toggle("show", open);
+  authModal.setAttribute("aria-hidden", open ? "false" : "true");
+  if (open) {
+    broadcastAuthState(currentUser);
+  }
 }
 
 function readLocalStateRaw() {
@@ -120,6 +146,35 @@ async function pushToCloud(user, force = false) {
   setStatus("تمت المزامنة مع السحابة ✅");
 }
 
+closeAuthModalBtn?.addEventListener("click", () => {
+  setAuthModalOpen(false);
+});
+
+authModal?.addEventListener("click", (event) => {
+  if (event.target === authModal) {
+    setAuthModalOpen(false);
+  }
+});
+
+window.addEventListener("message", (event) => {
+  if (event.origin !== window.location.origin) return;
+  if (frameEl?.contentWindow && event.source !== frameEl.contentWindow) return;
+  const data = event.data || {};
+  if (data.type === "TIKRAR_OPEN_AUTH_MODAL") {
+    setAuthModalOpen(true);
+  } else if (data.type === "TIKRAR_SYNC_NOW") {
+    syncNowBtn?.click();
+  } else if (data.type === "TIKRAR_LOGOUT") {
+    logoutBtn?.click();
+  } else if (data.type === "TIKRAR_REQUEST_AUTH_STATE") {
+    broadcastAuthState(currentUser);
+  }
+});
+
+frameEl?.addEventListener("load", () => {
+  broadcastAuthState(currentUser);
+});
+
 sendLinkBtn?.addEventListener("click", async () => {
   const email = (emailInput?.value || "").trim();
   if (!email) {
@@ -154,7 +209,11 @@ syncNowBtn?.addEventListener("click", async () => {
     return;
   }
   setStatus("جاري رفع التقدم...");
-  await pushToCloud(currentUser, true);
+  try {
+    await pushToCloud(currentUser, true);
+  } catch (err) {
+    setStatus("تعذّرت المزامنة: " + (err?.message || "خطأ"));
+  }
 });
 
 logoutBtn?.addEventListener("click", async () => {
@@ -178,12 +237,14 @@ onAuthStateChanged(auth, async (user) => {
     if (userBadgeEl) userBadgeEl.textContent = "غير مسجلة (حفظ محلي فقط)";
     if (logoutBtn) logoutBtn.hidden = true;
     if (syncNowBtn) syncNowBtn.disabled = true;
+    broadcastAuthState(null);
     return;
   }
 
   if (userBadgeEl) userBadgeEl.textContent = user.email || "حساب مفعّل";
   if (logoutBtn) logoutBtn.hidden = false;
   if (syncNowBtn) syncNowBtn.disabled = false;
+  broadcastAuthState(user);
 
   try {
     setStatus("جاري سحب التقدم من السحابة...");
