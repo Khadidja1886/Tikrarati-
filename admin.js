@@ -262,8 +262,12 @@ async function loadUsersList() {
     setAdminStatus(
       "تعذّر تحميل المشتركات (" +
       (auth.currentUser?.email || "غير مسجلة") +
+      " | uid=" +
+      String(auth.currentUser?.uid || "") +
       " | verified=" +
       String(auth.currentUser?.emailVerified) +
+      " | project=" +
+      String(app.options.projectId || "") +
       " | code=" +
       String(err?.code || "") +
       "): " +
