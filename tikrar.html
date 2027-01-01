@@ -732,20 +732,34 @@
 
       function formatPageLabel(startP, endP, amount) {
         const amt = Number(amount || 0);
-        if (amt === 1 || amt === 0) return String(startP);
+        if (amt <= 0) return "لا يوجد";
+        if (startP === endP) return String(startP);
         return startP + " ← " + endP;
       }
 
-      function getHifzDisplayRange(totalPages, pendingAmount) {
-        const remainingTo604 = Math.max(0, Math.round((MAX_PAGES - totalPages) * 10) / 10);
-        const effAmt = Math.min(pendingAmount, remainingTo604);
-        if (totalPages === 0) {
-          const startP = 1;
-          const endP = effAmt <= 1 ? 1 : Math.round(effAmt * 10) / 10;
-          return { effAmt, label: formatPageLabel(startP, endP, effAmt) };
+      function computeNextHifzRange(totalPages, pendingAmount) {
+        const cleanTotal = Math.max(0, Math.min(MAX_PAGES, Math.round(Number(totalPages || 0) * 10) / 10));
+        const remainingTo604 = Math.max(0, Math.round((MAX_PAGES - cleanTotal) * 10) / 10);
+        const effAmt = Math.min(Number(pendingAmount || 0), remainingTo604);
+        if (effAmt <= 0 || remainingTo604 <= 0) {
+          return { effAmt: 0, startP: cleanTotal, endP: cleanTotal };
         }
-        const endP = Math.round((totalPages + effAmt) * 10) / 10;
-        return { effAmt, label: formatPageLabel(totalPages, endP, effAmt) };
+        const startP = cleanTotal === 0
+          ? 1
+          : Math.round((Math.floor(cleanTotal) + 1) * 10) / 10;
+        const endP = Math.min(
+          MAX_PAGES,
+          Math.round((startP + effAmt - (effAmt >= 1 ? 1 : 0)) * 10) / 10
+        );
+        return { effAmt, startP, endP };
+      }
+
+      function getHifzDisplayRange(totalPages, pendingAmount) {
+        const r = computeNextHifzRange(totalPages, pendingAmount);
+        return {
+          effAmt: r.effAmt,
+          label: r.effAmt <= 0 ? "مكتمل 604" : formatPageLabel(r.startP, r.endP, r.effAmt)
+        };
       }
 
       function buildBalancedSlices(startPool, endPool, days) {
@@ -1335,15 +1349,13 @@
           state.hasYesterdayHifz = false;
           advanceReviewCycleAfterCompletion();
         } else {
-          const remaining = Math.max(0, Math.round((MAX_PAGES - state.totalPages) * 10) / 10);
-          const amt = Math.min(state.pendingHifzAmount, remaining);
-          const startP = state.totalPages === 0 ? 1 : state.totalPages;
-          const endP = state.totalPages === 0
-            ? Math.min(MAX_PAGES, Math.round(amt * 10) / 10)
-            : Math.round((state.totalPages + amt) * 10) / 10;
+          const nextRange = computeNextHifzRange(state.totalPages, state.pendingHifzAmount);
+          const amt = nextRange.effAmt;
+          const startP = nextRange.startP;
+          const endP = nextRange.endP;
           const dayRepeats = Math.round((amt * 40 + yesterdayRep) * 10) / 10;
-          state.totalPages = endP;
-          if (endP >= MAX_PAGES && state.completed604AtDay === null) state.completed604AtDay = state.globalDay;
+          state.totalPages = Math.min(MAX_PAGES, Math.round((state.totalPages + amt) * 10) / 10);
+          if (state.totalPages >= MAX_PAGES && state.completed604AtDay === null) state.completed604AtDay = state.globalDay;
           state.repeatCount += dayRepeats;
           state.lastHifzStart = startP;
           state.lastHifzEnd = endP;
