@@ -1285,11 +1285,19 @@
       window.addEventListener("message", function (event) {
         if (event.origin !== window.location.origin) return;
         const data = event.data || {};
-        if (data.type !== "TIKRAR_AUTH_STATE") return;
-        document.getElementById("cloudAccountLabel").textContent =
-          data.signedIn ? (data.email || "حساب مفعّل") : "غير مسجلة (حفظ محلي فقط)";
-        if (data.status) document.getElementById("cloudStatusLabel").textContent = data.status;
-        document.getElementById("cloudLogoutBtn").hidden = !data.signedIn;
+        if (data.type === "TIKRAR_AUTH_STATE") {
+          document.getElementById("cloudAccountLabel").textContent =
+            data.signedIn ? (data.email || "حساب مفعّل") : "غير مسجلة (حفظ محلي فقط)";
+          if (data.status) document.getElementById("cloudStatusLabel").textContent = data.status;
+          document.getElementById("cloudLogoutBtn").hidden = !data.signedIn;
+        } else if (data.type === "TIKRAR_STATE_PULLED") {
+          const fresh = loadState();
+          if (fresh) {
+            state = fresh;
+            render();
+            showToast("تم تحديث البيانات من السحابة ✅");
+          }
+        }
       });
       window.parent.postMessage({ type: "TIKRAR_REQUEST_AUTH_STATE" }, window.location.origin);
 
