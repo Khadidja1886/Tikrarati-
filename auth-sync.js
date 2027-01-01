@@ -39,6 +39,7 @@ const logoutBtn = document.getElementById("logoutBtn");
 
 let currentUser = null;
 let lastSyncedSnapshot = "";
+let isSyncing = false;
 
 function isAdminAccount(user) {
   return Boolean(
@@ -111,16 +112,76 @@ async function completeEmailLinkIfNeeded() {
   window.history.replaceState({}, document.title, window.location.pathname);
 }
 
+function mergeAdminOverridesIntoPayload(payloadStr, userDocData) {
+  if (!payloadStr || !userDocData) return payloadStr;
+  try {
+    const parsed = JSON.parse(payloadStr);
+    let changed = false;
+
+    // إذا عدّلتِ fullName مباشرة في users/{uid}
+    if (typeof userDocData.fullName === "string" && userDocData.fullName.trim()) {
+      if (parsed.fullName !== userDocData.fullName) {
+        parsed.fullName = userDocData.fullName;
+        changed = true;
+      }
+    }
+
+    // إذا عدّلتِ كائن state مباشرة في users/{uid}
+    if (userDocData.state && typeof userDocData.state === "object") {
+      if (typeof userDocData.state.fullName === "string" && userDocData.state.fullName.trim()) {
+        parsed.fullName = userDocData.state.fullName;
+        changed = true;
+      }
+    }
+
+    return changed ? JSON.stringify(parsed) : payloadStr;
+  } catch (e) {
+    return payloadStr;
+  }
+}
+
 async function pullFromCloud(user) {
-  const ref = doc(db, "users", user.uid, "progress", "state");
-  const snap = await getDoc(ref);
-  if (!snap.exists()) return false;
+  const userRef = doc(db, "users", user.uid);
+  const progressRef = doc(db, "users", user.uid, "progress", "state");
 
-  const data = snap.data();
-  if (!data || typeof data.payload !== "string") return false;
+  const [userSnap, progressSnap] = await Promise.all([
+    getDoc(userRef),
+    getDoc(progressRef)
+  ]);
 
-  writeLocalStateRaw(data.payload);
-  lastSyncedSnapshot = data.payload;
+  if (!progressSnap.exists()) return false;
+  const progressData = progressSnap.data();
+  if (!progressData || typeof progressData.payload !== "string") return false;
+
+  const userData = userSnap.exists() ? userSnap.data() : null;
+  const mergedPayload = mergeAdminOverridesIntoPayload(progressData.payload, userData);
+
+  writeLocalStateRaw(mergedPayload);
+  lastSyncedSnapshot = mergedPayload;
+
+  // إذا تم دمج تعديل إداري (مثل الاسم)، حدّث payload في السحابة ليتطابق
+  if (mergedPayload !== progressData.payload) {
+    let parsed = null;
+    try {
+      parsed = JSON.parse(mergedPayload);
+    } catch (e) {}
+    await setDoc(
+      progressRef,
+      {
+        payload: mergedPayload,
+        summary: parsed
+          ? {
+              dayInMonth: parsed.dayInMonth ?? null,
+              totalPages: parsed.totalPages ?? null,
+              missedThisMonth: parsed.missedThisMonth ?? null
+            }
+          : progressData.summary || null,
+        updatedAt: serverTimestamp()
+      },
+      { merge: true }
+    );
+  }
+
   return true;
 }
 
@@ -140,6 +201,7 @@ async function pushToCloud(user, force = false) {
     doc(db, "users", user.uid),
     {
       email: user.email || "",
+      fullName: parsed.fullName ?? "",
       updatedAt: serverTimestamp()
     },
     { merge: true }
@@ -222,16 +284,27 @@ googleBtn?.addEventListener("click", async () => {
   }
 });
 
+// زر المزامنة الآن: يسحب التعديلات من السحابة أولًا ثم يحدّث الإطار
 syncNowBtn?.addEventListener("click", async () => {
   if (!currentUser) {
     setStatus("سجّلي الدخول أولاً للمزامنة.");
     return;
   }
-  setStatus("جاري رفع التقدم...");
+  if (isSyncing) return;
+  isSyncing = true;
+  setStatus("جاري سحب ومزامنة التقدم...");
   try {
-    await pushToCloud(currentUser, true);
+    const pulled = await pullFromCloud(currentUser);
+    if (pulled) {
+      reloadFrame();
+      setStatus("تمت المزامنة وسحب التعديلات ✅");
+    } else {
+      await pushToCloud(currentUser, true);
+    }
   } catch (err) {
     setStatus("تعذّرت المزامنة: " + (err?.message || "خطأ"));
+  } finally {
+    isSyncing = false;
   }
 });
 
@@ -243,7 +316,7 @@ logoutBtn?.addEventListener("click", async () => {
 
 // مراقبة تغيّر localStorage عند إتمام خطة داخل tikrar.html
 setInterval(() => {
-  if (!currentUser) return;
+  if (!currentUser || isSyncing) return;
   const raw = readLocalStateRaw();
   if (raw && raw !== lastSyncedSnapshot) {
     pushToCloud(currentUser, false).catch(() => {});
@@ -265,6 +338,8 @@ onAuthStateChanged(auth, async (user) => {
   if (syncNowBtn) syncNowBtn.disabled = false;
   broadcastAuthState(user);
 
+  if (isSyncing) return;
+  isSyncing = true;
   try {
     setStatus("جاري سحب التقدم من السحابة...");
     const hadCloudData = await pullFromCloud(user);
@@ -276,6 +351,8 @@ onAuthStateChanged(auth, async (user) => {
     }
   } catch (err) {
     setStatus("تعذّرت المزامنة: " + (err?.message || "خطأ"));
+  } finally {
+    isSyncing = false;
   }
 });
 
