@@ -46,7 +46,6 @@
       padding: 18px;
       box-shadow: 0 20px 45px rgba(15, 23, 42, 0.25);
     }
-    .admin-card { width: min(640px, 100%); }
     .auth-head {
       display: flex;
       justify-content: space-between;
@@ -83,68 +82,8 @@
       flex: 1;
     }
     button.secondary { background: #e2e8f0; color: #0f172a; }
-    button.warn-btn { background: #fef3c7; color: #92400e; border: 1px solid #f59e0b; }
-    button.danger-btn { background: #fee2e2; color: #991b1b; border: 1px solid #ef4444; }
     button:disabled { opacity: 0.5; cursor: not-allowed; }
     .meta { font-size: 0.84rem; color: #475569; margin-top: 8px; }
-    .admin-users-list {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      margin-top: 12px;
-    }
-    .admin-user-card {
-      border: 1px solid #e2e8f0;
-      border-radius: 16px;
-      padding: 12px;
-      background: #f8fafc;
-    }
-    .admin-user-email { font-weight: 700; font-size: 0.95rem; }
-    .admin-user-actions {
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-      margin-top: 10px;
-    }
-    .admin-archive-box {
-      margin-top: 14px;
-      border-top: 1px solid #e2e8f0;
-      padding-top: 12px;
-    }
-    .admin-archive-head {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 8px;
-    }
-    .admin-archive-list {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      max-height: 260px;
-      overflow-y: auto;
-    }
-    .admin-archive-item {
-      border: 1px solid #e2e8f0;
-      border-radius: 12px;
-      padding: 9px 11px;
-      background: #fff;
-    }
-    .row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-    .admin-empty {
-      padding: 12px;
-      border-radius: 12px;
-      background: #f1f5f9;
-      color: #475569;
-      font-size: 0.88rem;
-      text-align: center;
-    }
   </style>
 </head>
 <body>
@@ -169,21 +108,6 @@
         </div>
       </div>
       <div class="meta" id="syncStatus">جاهز</div>
-    </div>
-  </div>
-
-  <div class="auth-modal" id="adminModal" aria-hidden="true">
-    <div class="auth-card admin-card">
-      <div class="auth-head">
-        <strong>🛡️ لوحة المديرة</strong>
-        <div class="auth-row" style="flex:0 0 auto;">
-          <button type="button" class="secondary" id="refreshUsersBtn" style="flex:0 0 auto;padding:6px 12px;">تحديث</button>
-          <button type="button" class="secondary" id="closeAdminModalBtn" style="flex:0 0 auto;padding:6px 12px;">إغلاق</button>
-        </div>
-      </div>
-      <div class="meta" id="adminStatus">جاهز</div>
-      <div class="admin-users-list" id="adminUsersList"></div>
-      <div class="admin-archive-box" id="adminArchiveBox"></div>
     </div>
   </div>
 
