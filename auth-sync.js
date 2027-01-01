@@ -64,6 +64,12 @@ function broadcastAuthState(user, statusText) {
   );
 }
 
+function notifyFrameStatePulled() {
+  const win = frameEl?.contentWindow;
+  if (!win) return;
+  win.postMessage({ type: "TIKRAR_STATE_PULLED" }, window.location.origin);
+}
+
 function setStatus(text) {
   if (statusEl) statusEl.textContent = text;
   broadcastAuthState(currentUser, text);
@@ -158,6 +164,7 @@ async function pullFromCloud(user) {
 
   writeLocalStateRaw(mergedPayload);
   lastSyncedSnapshot = mergedPayload;
+  notifyFrameStatePulled();
 
   // إذا تم دمج تعديل إداري (مثل الاسم)، حدّث payload في السحابة ليتطابق
   if (mergedPayload !== progressData.payload) {
@@ -254,6 +261,9 @@ window.addEventListener("message", (event) => {
 
 frameEl?.addEventListener("load", () => {
   broadcastAuthState(currentUser);
+  if (lastSyncedSnapshot) {
+    notifyFrameStatePulled();
+  }
 });
 
 sendLinkBtn?.addEventListener("click", async () => {
