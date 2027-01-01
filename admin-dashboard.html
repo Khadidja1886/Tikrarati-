@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>لوحة المديرة — تكرار</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --primary: #147a70;
+      --primary-dark: #0f5c54;
+      --primary-soft: rgba(20, 122, 112, 0.14);
+      --bg: linear-gradient(160deg, #f8f6f2 0%, #eef5f3 55%, #f6efe9 100%);
+      --card: rgba(255, 255, 255, 0.95);
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: rgba(148, 163, 184, 0.25);
+      --warn: #c47d17;
+      --warn-soft: #fef3c7;
+      --danger: #cf4b4b;
+      --danger-soft: #fdecec;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "IBM Plex Sans Arabic", system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 18px 14px 48px;
+      max-width: 980px;
+      margin-inline: auto;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 18px;
+      margin-bottom: 14px;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.05);
+    }
+    .row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    h1 { margin: 0; font-size: 1.3rem; }
+    .muted { color: var(--muted); font-size: 0.88rem; }
+    button, input {
+      font-family: inherit;
+      font-size: 0.92rem;
+      border-radius: 13px;
+      border: 1px solid var(--border);
+      padding: 9px 14px;
+      background: #fff;
+      color: var(--text);
+    }
+    button { cursor: pointer; font-weight: 600; }
+    button.primary {
+      background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+      color: #fff;
+      border: none;
+    }
+    button.secondary { background: var(--primary-soft); color: var(--primary); border: none; }
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .stat {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 12px 14px;
+    }
+    .stat .k { color: var(--muted); font-size: 0.8rem; }
+    .stat .v { font-size: 1.35rem; font-weight: 700; margin-top: 2px; color: var(--primary); }
+    .table-wrap { overflow-x: auto; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+    }
+    th, td {
+      padding: 11px 10px;
+      border-bottom: 1px solid var(--border);
+      text-align: right;
+      white-space: nowrap;
+    }
+    th { color: var(--muted); font-weight: 700; background: #f8fafc; }
+    .badge {
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
+    .badge.warn { background: var(--warn-soft); color: var(--warn); }
+    .badge.danger { background: var(--danger-soft); color: var(--danger); }
+    .status { margin-top: 8px; font-weight: 600; font-size: 0.9rem; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="row">
+      <div>
+        <h1>لوحة متابعة الطالبات</h1>
+        <div class="muted" id="adminAuthStatus">جاري التحقق من صلاحية المديرة...</div>
+      </div>
+      <div class="row">
+        <button class="primary" id="googleLoginBtn" type="button">دخول بحساب المديرة</button>
+        <button class="secondary" id="refreshBtn" type="button" disabled>تحديث القائمة</button>
+        <button class="secondary" id="logoutBtn" type="button" hidden>خروج</button>
+      </div>
+    </div>
+
+    <div class="stats">
+      <div class="stat"><div class="k">عدد الطالبات</div><div class="v" id="statCount">0</div></div>
+      <div class="stat"><div class="k">إجمالي الصفحات المنجزة</div><div class="v" id="statPages">0</div></div>
+      <div class="stat"><div class="k">طالبات بتفريط ≥ 3</div><div class="v" id="statWarn">0</div></div>
+    </div>
+    <div class="status" id="boardStatus"></div>
+  </div>
+
+  <div class="card">
+    <div class="row" style="margin-bottom:10px;">
+      <input id="searchInput" type="text" placeholder="ابحثي بالاسم أو البريد..." style="min-width:240px;flex:1;" />
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>الطالبة</th>
+            <th>البريد</th>
+            <th>اليوم</th>
+            <th>الصفحات</th>
+            <th>التفريط</th>
+            <th>آخر مزامنة</th>
+            <th>إجراء</th>
+          </tr>
+        </thead>
+        <tbody id="studentsBody">
+          <tr><td colspan="7" class="muted">سجّلي الدخول بحساب المديرة لعرض البيانات.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <script src="firebase-config.js"></script>
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import {
+      getAuth,
+      onAuthStateChanged,
+      signInWithPopup,
+      GoogleAuthProvider,
+      signOut
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import {
+      getFirestore,
+      collection,
+      getDocs,
+      doc,
+      getDoc,
+      setDoc,
+      serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    const ADMIN_EMAIL = "khadidja1886@gmail.com";
+    const app = initializeApp(window.TIKRAR_FIREBASE_CONFIG);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+    const provider = new GoogleAuthProvider();
+
+    const adminAuthStatus = document.getElementById("adminAuthStatus");
+    const boardStatus = document.getElementById("boardStatus");
+    const googleLoginBtn = document.getElementById("googleLoginBtn");
+    const refreshBtn = document.getElementById("refreshBtn");
+    const logoutBtn = document.getElementById("logoutBtn");
+    const searchInput = document.getElementById("searchInput");
+    const studentsBody = document.getElementById("studentsBody");
+
+    let studentsCache = [];
+
+    function isAdmin(user) {
+      return Boolean(
+        user &&
+        user.emailVerified &&
+        (user.email || "").toLowerCase() === ADMIN_EMAIL.toLowerCase()
+      );
+    }
+
+    function extractName(data) {
+      return (
+        data?.state?.fullName ||
+        data?.fullName ||
+        data?.displayName ||
+        "بدون اسم"
+      );
+    }
+
+    function formatUpdatedAt(ts) {
+      if (!ts) return "—";
+      const d = typeof ts.toDate === "function" ? ts.toDate() : new Date(ts);
+      if (Number.isNaN(d.getTime())) return "—";
+      return d.toLocaleString("ar-DZ", { dateStyle: "short", timeStyle: "short" });
+    }
+
+    function renderTable() {
+      const q = (searchInput.value || "").trim().toLowerCase();
+      const filtered = studentsCache.filter((s) => {
+        if (!q) return true;
+        return (
+          s.name.toLowerCase().includes(q) ||
+          (s.email || "").toLowerCase().includes(q)
+        );
+      });
+
+      document.getElementById("statCount").textContent = String(studentsCache.length);
+      const totalPagesSum = studentsCache.reduce((acc, s) => acc + Number(s.totalPages || 0), 0);
+      document.getElementById("statPages").textContent = String(Math.round(totalPagesSum * 10) / 10);
+      const warnCount = studentsCache.filter((s) => Number(s.missed || 0) >= 3).length;
+      document.getElementById("statWarn").textContent = String(warnCount);
+
+      if (!filtered.length) {
+        studentsBody.innerHTML = '<tr><td colspan="7" class="muted">لا توجد نتائج مطابقة.</td></tr>';
+        return;
+      }
+
+      studentsBody.innerHTML = "";
+      filtered.forEach((s) => {
+        const tr = document.createElement("tr");
+        const missedCls = s.missed >= 4 ? "danger" : s.missed >= 3 ? "warn" : "";
+        tr.innerHTML = `
+          <td><strong>${escapeHtml(s.name)}</strong></td>
+          <td class="muted">${escapeHtml(s.email || "—")}</td>
+          <td>${s.dayInMonth ?? "—"} / 30</td>
+          <td><span class="badge">${s.totalPages ?? 0} / 604</span></td>
+          <td><span class="badge ${missedCls}">${s.missed ?? 0} / 5</span></td>
+          <td class="muted">${escapeHtml(s.updatedText)}</td>
+          <td><button class="secondary" type="button" data-uid="${s.uid}">تعديل الاسم</button></td>
+        `;
+        tr.querySelector("button").addEventListener("click", () => renameStudent(s));
+        studentsBody.appendChild(tr);
+      });
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    async function loadStudents() {
+      boardStatus.textContent = "جاري تحميل بيانات الطالبات...";
+      const snap = await getDocs(collection(db, "users"));
+      const list = [];
+
+      snap.forEach((d) => {
+        const data = d.data() || {};
+        const st = data.state || {};
+        list.push({
+          uid: d.id,
+          email: data.email || st.email || "",
+          name: extractName(data),
+          dayInMonth: st.dayInMonth ?? data.dayInMonth ?? null,
+          totalPages: st.totalPages ?? data.totalPages ?? 0,
+          missed: st.missedThisMonth ?? data.missedThisMonth ?? 0,
+          updatedText: formatUpdatedAt(data.updatedAt || st.updatedAt)
+        });
+      });
+
+      studentsCache = list;
+      renderTable();
+      boardStatus.textContent = `تم تحميل ${list.length} ملفًا بنجاح ✅`;
+    }
+
+    async function renameStudent(student) {
+      const nextName = window.prompt(`الاسم الجديد للطالبة (${student.email || student.uid}):`, student.name);
+      if (nextName === null) return;
+      const cleanName = nextName.trim();
+      if (!cleanName) return;
+
+      boardStatus.textContent = "جاري حفظ الاسم في Firestore...";
+      const userRef = doc(db, "users", student.uid);
+      await setDoc(
+        userRef,
+        {
+          fullName: cleanName,
+          displayName: cleanName,
+          state: { fullName: cleanName },
+          updatedAt: serverTimestamp()
+        },
+        { merge: true }
+      );
+
+      // تحديث payload داخل progress/state إن وجد
+      const progressRef = doc(db, "users", student.uid, "progress", "state");
+      const progressSnap = await getDoc(progressRef);
+      if (progressSnap.exists()) {
+        const pData = progressSnap.data() || {};
+        if (typeof pData.payload === "string") {
+          try {
+            const parsed = JSON.parse(pData.payload);
+            parsed.fullName = cleanName;
+            await setDoc(
+              progressRef,
+              { payload: JSON.stringify(parsed), updatedAt: serverTimestamp() },
+              { merge: true }
+            );
+          } catch (_) {}
+        }
+      }
+
+      student.name = cleanName;
+      renderTable();
+      boardStatus.textContent = `تم تحديث اسم ${cleanName} في السحابة ✅`;
+    }
+
+    googleLoginBtn.addEventListener("click", async () => {
+      try {
+        await signInWithPopup(auth, provider);
+      } catch (err) {
+        boardStatus.textContent = "تعذّر الدخول: " + (err?.message || "خطأ");
+      }
+    });
+
+    logoutBtn.addEventListener("click", () => signOut(auth));
+    refreshBtn.addEventListener("click", () => loadStudents().catch((e) => {
+      boardStatus.textContent = "خطأ في التحميل: " + (e?.message || "خطأ");
+    }));
+    searchInput.addEventListener("input", renderTable);
+
+    onAuthStateChanged(auth, async (user) => {
+      if (!user) {
+        adminAuthStatus.textContent = "غير مسجلة";
+        googleLoginBtn.hidden = false;
+        logoutBtn.hidden = true;
+        refreshBtn.disabled = true;
+        studentsBody.innerHTML = '<tr><td colspan="7" class="muted">سجّلي الدخول بحساب المديرة لعرض البيانات.</td></tr>';
+        return;
+      }
+
+      googleLoginBtn.hidden = true;
+      logoutBtn.hidden = false;
+
+      if (!isAdmin(user)) {
+        adminAuthStatus.textContent = `الحساب (${user.email}) ليس حساب المديرة`;
+        refreshBtn.disabled = true;
+        studentsBody.innerHTML = '<tr><td colspan="7" class="muted">هذه الصفحة مخصصة لحساب المديرة فقط.</td></tr>';
+        return;
+      }
+
+      adminAuthStatus.textContent = `مرحباً أستاذة — ${user.email}`;
+      refreshBtn.disabled = false;
+      try {
+        await loadStudents();
+      } catch (err) {
+        boardStatus.textContent = "تعذّرت قراءة الطالبات (تحققي من Firestore Rules): " + (err?.message || "خطأ");
+      }
+    });
+  </script>
+</body>
+</html>
