@@ -63,7 +63,7 @@
       gap: 8px;
       flex-wrap: wrap;
     }
-    input, button {
+    input, button, a.admin-link {
       font-family: inherit;
       font-size: 0.92rem;
       border-radius: 12px;
@@ -83,6 +83,18 @@
     }
     button.secondary { background: #e2e8f0; color: #0f172a; }
     button:disabled { opacity: 0.5; cursor: not-allowed; }
+    a.admin-link {
+      display: block;
+      text-align: center;
+      text-decoration: none;
+      background: #0f172a;
+      color: #fff;
+      font-weight: 600;
+      flex: 1;
+    }
+    a.admin-link[hidden] {
+      display: none;
+    }
     .meta { font-size: 0.84rem; color: #475569; margin-top: 8px; }
   </style>
 </head>
@@ -106,6 +118,11 @@
           <button id="syncNowBtn" class="secondary" type="button" disabled>مزامنة الآن</button>
           <button id="logoutBtn" class="secondary" type="button" hidden>خروج</button>
         </div>
+        <div class="auth-row">
+          <a id="adminDashboardLink" class="admin-link" href="./admin-dashboard.html" hidden>
+            لوحة المديرة (متابعة الطالبات)
+          </a>
+        </div>
       </div>
       <div class="meta" id="syncStatus">جاهز</div>
     </div>
@@ -114,5 +131,17 @@
   <script src="./firebase-config.js"></script>
   <script type="module" src="./auth-sync.js"></script>
   <script type="module" src="./admin.js"></script>
+  <script>
+    (function () {
+      const adminLink = document.getElementById("adminDashboardLink");
+      window.addEventListener("message", function (event) {
+        if (event.origin !== window.location.origin) return;
+        const data = event.data || {};
+        if (data.type === "TIKRAR_AUTH_STATE" && adminLink) {
+          adminLink.hidden = !Boolean(data.isAdmin);
+        }
+      });
+    })();
+  </script>
 </body>
 </html>
